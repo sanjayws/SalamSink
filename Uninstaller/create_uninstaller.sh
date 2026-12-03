@@ -14,7 +14,8 @@ if [ ! -d SalamSink.xcodeproj ]; then
     exit 1
 fi
 
-for channels in 2 16 64 128 256; do
+# Must match Installer/create_installer.sh (SalamSink ships 2ch only).
+for channels in 2; do
 
 	# create script
 	echo \

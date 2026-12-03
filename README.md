@@ -20,10 +20,10 @@ Full guide: <https://salam-console.cosinechat.com/docs/>
 
 ## Features
 
-- 2 channels by default (16, 64, 128 and 256 channel builds possible)
+- 2 channels (other channel counts can be built from source with `kNumber_Of_Channels`)
 - Sample rates from 8 kHz to 768 kHz
 - Zero additional driver latency
-- Apple Silicon and Intel; macOS 10.10 and newer
+- Apple Silicon and Intel; macOS 12 Monterey and newer
 - No kernel extensions or changes to system security
 - Installs alongside BlackHole without conflict (own names, bundle identifiers and plug-in UUID)
 
@@ -42,7 +42,8 @@ Requirements: macOS with Xcode, and an Apple Developer ID for signing.
 
 ```bash
 xcodebuild -project SalamSink.xcodeproj -configuration Release -target SalamSink CONFIGURATION_BUILD_DIR=build
-sudo cp -R build/SalamSink.driver /Library/Audio/Plug-Ins/HAL/SalamSink2ch.driver
+sudo rm -rf /Library/Audio/Plug-Ins/HAL/SalamSink2ch.driver
+sudo ditto build/SalamSink.driver /Library/Audio/Plug-Ins/HAL/SalamSink2ch.driver
 sudo killall -9 coreaudiod
 ```
 
@@ -50,8 +51,8 @@ sudo killall -9 coreaudiod
 
 ```bash
 # Edit devTeamID / notarize settings at the top of the script first.
-Installer/create_installer.sh
-Uninstaller/create_uninstaller.sh
+bash Installer/create_installer.sh
+bash Uninstaller/create_uninstaller.sh
 ```
 
 The installer script builds each channel variant with its own bundle identifier

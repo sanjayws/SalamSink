@@ -6,11 +6,20 @@ BlackHole source code © 2019–2026 Existential Audio Inc., licensed under the 
 SalamSink is distributed under the same GNU General Public License v3.0. See the license text below.
 
 SalamSink is not affiliated with, sponsored by or endorsed by Existential Audio Inc.
-"BlackHole" and its logo, artwork and branding are the property of Existential Audio Inc. They are not used by SalamSink,
-except in this notice and in source-code attribution as the GPL requires.
+SalamSink does not use the BlackHole name, logo or branding except in this notice and in source-code attribution.
+
+Upstream notice (BlackHole, reproduced verbatim):
+
+  BlackHole © 2019–2026 Existential Audio Inc.
+  The BlackHole source code is licensed under the GNU General Public License v3.0. See the license text below.
+  Official compiled BlackHole binaries and installers distributed by Existential Audio Inc. are Copyright © 2019–2026 Existential Audio Inc. All rights reserved.
+  The BlackHole name, logo, package design, artwork, trademarks, and related branding are the property of Existential Audio Inc. All rights reserved.
+  The GNU General Public License v3.0 does not grant permission to use the BlackHole name, logo, trademarks, or branding for modified versions, unofficial builds, or third-party distributions without prior written permission from Existential Audio Inc.
+
 "SalamSink", "SalamAI" and "Ordinexis" names and branding are the property of Ordinexis Sdn Bhd.
 
-Source code for SalamSink: https://github.com/sanjayws/SalamSink
+Source code for SalamSink: https://github.com/sanjayws/SalamSink — each release is tagged (e.g. v1.0.0), and
+the matching source archive is offered beside every SalamSink installer download.
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 3, 29 June 2007

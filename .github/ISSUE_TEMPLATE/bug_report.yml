@@ -7,11 +7,11 @@ body:
   attributes:
     label: Please Confirm
     options:
-      - label: I have read the **[FAQ](https://github.com/sanjayws/SalamSink#faq) and [Wiki](https://github.com/sanjayws/SalamSink/wiki)** where most common issues can be resolved.
+      - label: I have read the **[README](https://github.com/sanjayws/SalamSink#readme)** and the **[SalamAI guide](https://salam-console.cosinechat.com/docs/)**.
         required: true
       - label: I have searched **[Discussions](https://github.com/sanjayws/SalamSink/discussions)** to see if the same question has already been asked.
         required: true
-      - label: This is a **bug** and not a question about audio routing or configuration, which should be posted in [Discussions](https://github.com/sanjayws/SalamSink/discussions) or asked in our [Discord server](https://discord.gg/y8BWfnWRnn).
+      - label: This is a **bug** and not a question about audio routing or configuration, which should be posted in [Discussions](https://github.com/sanjayws/SalamSink/discussions).
         required: true
 - type: dropdown
   id: operating-system
@@ -25,14 +25,6 @@ body:
       - "macOS 14 Sonoma"
       - "macOS 13 Ventura"
       - "macOS 12 Monterey"
-      - "macOS 11 Big Sur"
-      - "macOS 10.15 Catalina"
-      - "macOS 10.14 Mojave"
-      - "macOS 10.13 High Sierra"
-      - "macOS 10.12 Sierra"
-      - "macOS 10.11 El Capitan"
-      - "macOS 10.10 Yosemite"
-      - "macOS 10.9 Mavericks"
   validations:
     required: true
 - type: checkboxes
@@ -41,8 +33,6 @@ body:
     label: "SalamSink Build(s) Affected"
     options:
       - label: "2 channel"
-      - label: "16 channel"
-      - label: "64 channel"
       - label: "other/custom build"
   validations:
     required: true

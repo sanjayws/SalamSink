@@ -31,7 +31,8 @@ if [ -z "$version" ]; then
     exit 1
 fi
 
-for channels in 2 8 16 64 128 256; do
+# SalamSink ships one variant (2ch); the installer, uninstaller and installer pages all assume it.
+for channels in 2; do
     # Env
     ch=$channels"ch"
     driverVartiantName=$driverName$ch
@@ -92,7 +93,7 @@ for channels in 2 8 16 64 128 256; do
         <options customize='never' require-scripts='false' hostArchitectures='x86_64,arm64'/>
         <volume-check>
             <allowed-os-versions>
-                <os-version min='10.10'/>
+                <os-version min='12.0'/>
             </allowed-os-versions>
         </volume-check>
         <choices-outline>

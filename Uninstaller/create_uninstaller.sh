@@ -12,11 +12,11 @@ case "$notarize" in true|false) ;; *) echo "NOTARIZE must be true or false."; ex
 if [ "$sign" = false ] && [ "$notarize" = true ]; then echo "An unsigned build cannot be notarised."; exit 1; fi
 [ "$sign" = false ] || : "${INSTALLER_IDENTITY:?Set INSTALLER_IDENTITY}"
 if [ "$notarize" = true ]; then
-  : "${DEV_TEAM_ID:?Set DEV_TEAM_ID}"
-  if [ -n "${NOTARY_APPLE_ID:-}" ]; then : "${NOTARY_PASSWORD:?Set NOTARY_PASSWORD}"; else : "${NOTARIZE_PROFILE:?Set NOTARIZE_PROFILE}"; fi
+  if [ -n "${NOTARY_APPLE_ID:-}" ]; then : "${NOTARY_PASSWORD:?Set NOTARY_PASSWORD}"; : "${DEV_TEAM_ID:?Set DEV_TEAM_ID}"; else : "${NOTARIZE_PROFILE:?Set NOTARIZE_PROFILE}"; fi
 fi
 [ -d SalamAudioRouter.xcodeproj ] || { echo "Run from the repository root: bash Uninstaller/create_uninstaller.sh"; exit 1; }
 version="$(cat VERSION)"
+[ -n "$version" ] || { echo "VERSION file is missing or empty."; exit 1; }
 chmod 755 Uninstaller/Scripts/postinstall
 
 id="com.ordinexis.SalamAudioRouter2ch.Uninstaller"
@@ -32,7 +32,7 @@ if [ "$notarize" = true ]; then
   if [ -n "${NOTARY_APPLE_ID:-}" ]; then
     xcrun notarytool submit "$out" --wait --team-id "$DEV_TEAM_ID" --apple-id "$NOTARY_APPLE_ID" --password "$NOTARY_PASSWORD"
   else
-    xcrun notarytool submit "$out" --wait --team-id "$DEV_TEAM_ID" --keychain-profile "$NOTARIZE_PROFILE"
+    xcrun notarytool submit "$out" --wait --keychain-profile "$NOTARIZE_PROFILE"
   fi
   xcrun stapler staple "$out"
 fi

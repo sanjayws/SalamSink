@@ -27,9 +27,9 @@ if [ "$sign" = true ]; then
   : "${INSTALLER_IDENTITY:?Set INSTALLER_IDENTITY (Developer ID Installer: Ordinexis Sdn Bhd (TEAMID))}"
 fi
 if [ "$notarize" = true ]; then
-  : "${DEV_TEAM_ID:?Set DEV_TEAM_ID for notarisation}"
   if [ -n "${NOTARY_APPLE_ID:-}" ]; then
     : "${NOTARY_PASSWORD:?Set NOTARY_PASSWORD (app-specific password) with NOTARY_APPLE_ID}"
+    : "${DEV_TEAM_ID:?Set DEV_TEAM_ID with NOTARY_APPLE_ID}"
   else
     : "${NOTARIZE_PROFILE:?Set NOTARIZE_PROFILE (notarytool keychain profile) or NOTARY_APPLE_ID + NOTARY_PASSWORD}"
   fi
@@ -54,6 +54,7 @@ xcodebuild \
   -configuration Release \
   -target SalamAudioRouter CONFIGURATION_BUILD_DIR=build \
   CODE_SIGNING_ALLOWED=NO \
+  MARKETING_VERSION="$version" \
   PRODUCT_BUNDLE_IDENTIFIER="$bundleID" \
   GCC_PREPROCESSOR_DEFINITIONS='$GCC_PREPROCESSOR_DEFINITIONS kNumber_Of_Channels='"$channels"' kPlugIn_BundleID=\"'"$bundleID"'\" kDriver_Name=\"'"$driverName"'\"'
 
@@ -121,7 +122,7 @@ if [ "$notarize" = true ]; then
   if [ -n "${NOTARY_APPLE_ID:-}" ]; then
     xcrun notarytool submit "$out" --wait --team-id "$DEV_TEAM_ID" --apple-id "$NOTARY_APPLE_ID" --password "$NOTARY_PASSWORD"
   else
-    xcrun notarytool submit "$out" --wait --team-id "$DEV_TEAM_ID" --keychain-profile "$NOTARIZE_PROFILE"
+    xcrun notarytool submit "$out" --wait --keychain-profile "$NOTARIZE_PROFILE"
   fi
   xcrun stapler staple "$out"
 fi

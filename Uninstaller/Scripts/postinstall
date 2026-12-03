@@ -1,8 +1,13 @@
 #!/bin/bash
+# Removes Salam Audio Router from the volume the uninstaller runs on ($3 = target volume).
+target="${3:-/}"
+file="${target%/}/Library/Audio/Plug-Ins/HAL/SalamAudioRouter2ch.driver"
 
-file="/Library/Audio/Plug-Ins/HAL/SalamAudioRouter2ch.driver"
-
-if [ -d "$file" ] ; then
-    sudo rm -R "$file"
-    sudo killall coreaudiod
+if [ -d "$file" ]; then
+    rm -R "$file"
+    # Restart Core Audio only when uninstalling from the running Mac.
+    if [ "$target" = "/" ]; then
+        killall coreaudiod || true
+    fi
 fi
+exit 0

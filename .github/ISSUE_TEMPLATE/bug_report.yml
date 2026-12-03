@@ -9,9 +9,7 @@ body:
     options:
       - label: I have read the **[README](https://github.com/sanjayws/SalamSink#readme)** and the **[SalamAI guide](https://salam-console.cosinechat.com/docs/)**.
         required: true
-      - label: I have searched **[Discussions](https://github.com/sanjayws/SalamSink/discussions)** to see if the same question has already been asked.
-        required: true
-      - label: This is a **bug** and not a question about audio routing or configuration, which should be posted in [Discussions](https://github.com/sanjayws/SalamSink/discussions).
+      - label: This is a **bug** and not a question about audio routing or configuration, which is covered in the [SalamAI guide](https://salam-console.cosinechat.com/docs/).
         required: true
 - type: dropdown
   id: operating-system

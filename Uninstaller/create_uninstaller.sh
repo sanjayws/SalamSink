@@ -66,4 +66,5 @@ fi' > Uninstaller/Scripts/postinstall
 
 done
 
-rm Uninstaller/Scripts/postinstall
+# Keep the committed 2ch hook (the loop above regenerates the same content).
+git checkout -- Uninstaller/Scripts/postinstall 2>/dev/null || true

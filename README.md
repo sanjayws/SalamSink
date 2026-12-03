@@ -55,8 +55,8 @@ bash Installer/create_installer.sh
 bash Uninstaller/create_uninstaller.sh
 ```
 
-The installer script builds each channel variant with its own bundle identifier
-(`com.ordinexis.SalamSink<N>ch`) and plug-in UUID, signs, and optionally notarises it.
+The installer script builds the 2-channel driver `SalamSink2ch` with bundle identifier `com.ordinexis.SalamSink2ch`
+and its own plug-in UUID, signs it, and optionally notarises it.
 
 ### Build-time options
 

@@ -1,7 +1,7 @@
 /*
-     File: SalamSink.c
+     File: SalamAudioRouter.c
   
- SalamSink by Ordinexis — a virtual audio driver for SalamAI Online Meetings.
+ Salam Audio Router by Ordinexis — a virtual audio driver for SalamAI Online Meetings.
  Copyright (C) 2026 Ordinexis Sdn Bhd (modifications).
 
  Based on BlackHole, Copyright (C) 2019 Existential Audio Inc.
@@ -9,7 +9,7 @@
   
 */
 /*==================================================================================================
-	SalamSink.c
+	SalamAudioRouter.c
 ==================================================================================================*/
 
 //==================================================================================================
@@ -81,7 +81,7 @@
 
 //==================================================================================================
 #pragma mark -
-#pragma mark SalamSink State
+#pragma mark SalamAudioRouter State
 //==================================================================================================
 
 //    The driver has the following
@@ -154,15 +154,19 @@ struct ObjectInfo {
 
 
 #ifndef kDriver_Name
-#define                             kDriver_Name                        "SalamSink"
+#define                             kDriver_Name                        "SalamAudioRouter"
 #endif
 
 #ifndef kPlugIn_BundleID
-#define                             kPlugIn_BundleID                    "com.ordinexis.SalamSink2ch"
+#define                             kPlugIn_BundleID                    "com.ordinexis.SalamAudioRouter2ch"
 #endif
 
 #ifndef kPlugIn_Icon
-#define                             kPlugIn_Icon                        "SalamSink.icns"
+#define                             kPlugIn_Icon                        "SalamAudioRouter.icns"
+#endif
+
+#ifndef kDisplay_Name
+#define                             kDisplay_Name                       "Salam Audio Router"
 #endif
 
 #ifndef kHas_Driver_Name_Format
@@ -178,11 +182,11 @@ struct ObjectInfo {
 
 
 #ifndef kDevice_Name
-#define                             kDevice_Name                        kDriver_Name " %ich"
+#define                             kDevice_Name                        kDisplay_Name
 #endif
 
 #ifndef kDevice2_Name
-#define                             kDevice2_Name                       kDriver_Name " %ich 2"
+#define                             kDevice2_Name                       kDisplay_Name " 2"
 #endif
 
 
@@ -194,11 +198,11 @@ struct ObjectInfo {
 
 
 #ifndef kDevice_Name
-#define                             kDevice_Name                        kDriver_Name " "
+#define                             kDevice_Name                        kDisplay_Name
 #endif
 
 #ifndef kDevice2_Name
-#define                             kDevice2_Name                       kDriver_Name " Mirror"
+#define                             kDevice2_Name                       kDisplay_Name " Mirror"
 #endif
 
 #endif
@@ -352,88 +356,88 @@ static Float32*                     gRingBuffer = NULL;
 #pragma mark Prototypes
 
 //    Entry points for the COM methods
-void*                SalamSink_Create(CFAllocatorRef inAllocator, CFUUIDRef inRequestedTypeUUID);
-static HRESULT        SalamSink_QueryInterface(void* inDriver, REFIID inUUID, LPVOID* outInterface);
-static ULONG        SalamSink_AddRef(void* inDriver);
-static ULONG        SalamSink_Release(void* inDriver);
-static OSStatus        SalamSink_Initialize(AudioServerPlugInDriverRef inDriver, AudioServerPlugInHostRef inHost);
-static OSStatus        SalamSink_CreateDevice(AudioServerPlugInDriverRef inDriver, CFDictionaryRef inDescription, const AudioServerPlugInClientInfo* inClientInfo, AudioObjectID* outDeviceObjectID);
-static OSStatus        SalamSink_DestroyDevice(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID);
-static OSStatus        SalamSink_AddDeviceClient(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, const AudioServerPlugInClientInfo* inClientInfo);
-static OSStatus        SalamSink_RemoveDeviceClient(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, const AudioServerPlugInClientInfo* inClientInfo);
-static OSStatus        SalamSink_PerformDeviceConfigurationChange(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt64 inChangeAction, void* inChangeInfo);
-static OSStatus        SalamSink_AbortDeviceConfigurationChange(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt64 inChangeAction, void* inChangeInfo);
-static Boolean        SalamSink_HasProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
-static OSStatus        SalamSink_IsPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
-static OSStatus        SalamSink_GetPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
-static OSStatus        SalamSink_GetPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
-static OSStatus        SalamSink_SetPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData);
-static OSStatus        SalamSink_StartIO(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID);
-static OSStatus        SalamSink_StopIO(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID);
-static OSStatus        SalamSink_GetZeroTimeStamp(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, Float64* outSampleTime, UInt64* outHostTime, UInt64* outSeed);
-static OSStatus        SalamSink_WillDoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, Boolean* outWillDo, Boolean* outWillDoInPlace);
-static OSStatus        SalamSink_BeginIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo);
-static OSStatus        SalamSink_DoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, AudioObjectID inStreamObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo, void* ioMainBuffer, void* ioSecondaryBuffer);
-static OSStatus        SalamSink_EndIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo);
+void*                SalamAudioRouter_Create(CFAllocatorRef inAllocator, CFUUIDRef inRequestedTypeUUID);
+static HRESULT        SalamAudioRouter_QueryInterface(void* inDriver, REFIID inUUID, LPVOID* outInterface);
+static ULONG        SalamAudioRouter_AddRef(void* inDriver);
+static ULONG        SalamAudioRouter_Release(void* inDriver);
+static OSStatus        SalamAudioRouter_Initialize(AudioServerPlugInDriverRef inDriver, AudioServerPlugInHostRef inHost);
+static OSStatus        SalamAudioRouter_CreateDevice(AudioServerPlugInDriverRef inDriver, CFDictionaryRef inDescription, const AudioServerPlugInClientInfo* inClientInfo, AudioObjectID* outDeviceObjectID);
+static OSStatus        SalamAudioRouter_DestroyDevice(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID);
+static OSStatus        SalamAudioRouter_AddDeviceClient(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, const AudioServerPlugInClientInfo* inClientInfo);
+static OSStatus        SalamAudioRouter_RemoveDeviceClient(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, const AudioServerPlugInClientInfo* inClientInfo);
+static OSStatus        SalamAudioRouter_PerformDeviceConfigurationChange(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt64 inChangeAction, void* inChangeInfo);
+static OSStatus        SalamAudioRouter_AbortDeviceConfigurationChange(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt64 inChangeAction, void* inChangeInfo);
+static Boolean        SalamAudioRouter_HasProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
+static OSStatus        SalamAudioRouter_IsPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
+static OSStatus        SalamAudioRouter_GetPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
+static OSStatus        SalamAudioRouter_GetPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
+static OSStatus        SalamAudioRouter_SetPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData);
+static OSStatus        SalamAudioRouter_StartIO(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID);
+static OSStatus        SalamAudioRouter_StopIO(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID);
+static OSStatus        SalamAudioRouter_GetZeroTimeStamp(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, Float64* outSampleTime, UInt64* outHostTime, UInt64* outSeed);
+static OSStatus        SalamAudioRouter_WillDoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, Boolean* outWillDo, Boolean* outWillDoInPlace);
+static OSStatus        SalamAudioRouter_BeginIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo);
+static OSStatus        SalamAudioRouter_DoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, AudioObjectID inStreamObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo, void* ioMainBuffer, void* ioSecondaryBuffer);
+static OSStatus        SalamAudioRouter_EndIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo);
 
 //    Implementation
-static Boolean        SalamSink_HasPlugInProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
-static OSStatus        SalamSink_IsPlugInPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
-static OSStatus        SalamSink_GetPlugInPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
-static OSStatus        SalamSink_GetPlugInPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
-static OSStatus        SalamSink_SetPlugInPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
+static Boolean        SalamAudioRouter_HasPlugInProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
+static OSStatus        SalamAudioRouter_IsPlugInPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
+static OSStatus        SalamAudioRouter_GetPlugInPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
+static OSStatus        SalamAudioRouter_GetPlugInPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
+static OSStatus        SalamAudioRouter_SetPlugInPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
 
-static Boolean        SalamSink_HasBoxProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
-static OSStatus        SalamSink_IsBoxPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
-static OSStatus        SalamSink_GetBoxPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
-static OSStatus        SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
-static OSStatus        SalamSink_SetBoxPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
+static Boolean        SalamAudioRouter_HasBoxProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
+static OSStatus        SalamAudioRouter_IsBoxPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
+static OSStatus        SalamAudioRouter_GetBoxPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
+static OSStatus        SalamAudioRouter_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
+static OSStatus        SalamAudioRouter_SetBoxPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
 
-static Boolean        SalamSink_HasDeviceProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
-static OSStatus        SalamSink_IsDevicePropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
-static OSStatus        SalamSink_GetDevicePropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
-static OSStatus        SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
-static OSStatus        SalamSink_SetDevicePropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
+static Boolean        SalamAudioRouter_HasDeviceProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
+static OSStatus        SalamAudioRouter_IsDevicePropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
+static OSStatus        SalamAudioRouter_GetDevicePropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
+static OSStatus        SalamAudioRouter_GetDevicePropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
+static OSStatus        SalamAudioRouter_SetDevicePropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
 
-static Boolean        SalamSink_HasStreamProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
-static OSStatus        SalamSink_IsStreamPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
-static OSStatus        SalamSink_GetStreamPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
-static OSStatus        SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
-static OSStatus        SalamSink_SetStreamPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
+static Boolean        SalamAudioRouter_HasStreamProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
+static OSStatus        SalamAudioRouter_IsStreamPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
+static OSStatus        SalamAudioRouter_GetStreamPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
+static OSStatus        SalamAudioRouter_GetStreamPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
+static OSStatus        SalamAudioRouter_SetStreamPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
 
-static Boolean        SalamSink_HasControlProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
-static OSStatus        SalamSink_IsControlPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
-static OSStatus        SalamSink_GetControlPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
-static OSStatus        SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
-static OSStatus        SalamSink_SetControlPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
+static Boolean        SalamAudioRouter_HasControlProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress);
+static OSStatus        SalamAudioRouter_IsControlPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable);
+static OSStatus        SalamAudioRouter_GetControlPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize);
+static OSStatus        SalamAudioRouter_GetControlPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData);
+static OSStatus        SalamAudioRouter_SetControlPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2]);
 
 #pragma mark The Interface
 
 static AudioServerPlugInDriverInterface    gAudioServerPlugInDriverInterface =
 {
     NULL,
-    SalamSink_QueryInterface,
-    SalamSink_AddRef,
-    SalamSink_Release,
-    SalamSink_Initialize,
-    SalamSink_CreateDevice,
-    SalamSink_DestroyDevice,
-    SalamSink_AddDeviceClient,
-    SalamSink_RemoveDeviceClient,
-    SalamSink_PerformDeviceConfigurationChange,
-    SalamSink_AbortDeviceConfigurationChange,
-    SalamSink_HasProperty,
-    SalamSink_IsPropertySettable,
-    SalamSink_GetPropertyDataSize,
-    SalamSink_GetPropertyData,
-    SalamSink_SetPropertyData,
-    SalamSink_StartIO,
-    SalamSink_StopIO,
-    SalamSink_GetZeroTimeStamp,
-    SalamSink_WillDoIOOperation,
-    SalamSink_BeginIOOperation,
-    SalamSink_DoIOOperation,
-    SalamSink_EndIOOperation
+    SalamAudioRouter_QueryInterface,
+    SalamAudioRouter_AddRef,
+    SalamAudioRouter_Release,
+    SalamAudioRouter_Initialize,
+    SalamAudioRouter_CreateDevice,
+    SalamAudioRouter_DestroyDevice,
+    SalamAudioRouter_AddDeviceClient,
+    SalamAudioRouter_RemoveDeviceClient,
+    SalamAudioRouter_PerformDeviceConfigurationChange,
+    SalamAudioRouter_AbortDeviceConfigurationChange,
+    SalamAudioRouter_HasProperty,
+    SalamAudioRouter_IsPropertySettable,
+    SalamAudioRouter_GetPropertyDataSize,
+    SalamAudioRouter_GetPropertyData,
+    SalamAudioRouter_SetPropertyData,
+    SalamAudioRouter_StartIO,
+    SalamAudioRouter_StopIO,
+    SalamAudioRouter_GetZeroTimeStamp,
+    SalamAudioRouter_WillDoIOOperation,
+    SalamAudioRouter_BeginIOOperation,
+    SalamAudioRouter_DoIOOperation,
+    SalamAudioRouter_EndIOOperation
 };
 static AudioServerPlugInDriverInterface*    gAudioServerPlugInDriverInterfacePtr    = &gAudioServerPlugInDriverInterface;
 static AudioServerPlugInDriverRef            gAudioServerPlugInDriverRef                = &gAudioServerPlugInDriverInterfacePtr;
@@ -618,7 +622,7 @@ static bool is_valid_sample_rate(Float64 sample_rate)
 
 #pragma mark Factory
 
-void*	SalamSink_Create(CFAllocatorRef inAllocator, CFUUIDRef inRequestedTypeUUID)
+void*	SalamAudioRouter_Create(CFAllocatorRef inAllocator, CFUUIDRef inRequestedTypeUUID)
 {
 	//	This is the CFPlugIn factory function. Its job is to create the implementation for the given
 	//	type provided that the type is supported. Because this driver is simple and all its
@@ -640,7 +644,7 @@ void*	SalamSink_Create(CFAllocatorRef inAllocator, CFUUIDRef inRequestedTypeUUID
 
 #pragma mark Inheritance
 
-static HRESULT	SalamSink_QueryInterface(void* inDriver, REFIID inUUID, LPVOID* outInterface)
+static HRESULT	SalamAudioRouter_QueryInterface(void* inDriver, REFIID inUUID, LPVOID* outInterface)
 {
 	//	This function is called by the HAL to get the interface to talk to the plug-in through.
 	//	AudioServerPlugIns are required to support the IUnknown interface and the
@@ -653,12 +657,12 @@ static HRESULT	SalamSink_QueryInterface(void* inDriver, REFIID inUUID, LPVOID* o
 	CFUUIDRef theRequestedUUID = NULL;
 	
 	//	validate the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_QueryInterface: bad driver reference");
-	FailWithAction(outInterface == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_QueryInterface: no place to store the returned interface");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_QueryInterface: bad driver reference");
+	FailWithAction(outInterface == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_QueryInterface: no place to store the returned interface");
 
 	//	make a CFUUIDRef from inUUID
 	theRequestedUUID = CFUUIDCreateFromUUIDBytes(NULL, inUUID);
-	FailWithAction(theRequestedUUID == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_QueryInterface: failed to create the CFUUIDRef");
+	FailWithAction(theRequestedUUID == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_QueryInterface: failed to create the CFUUIDRef");
 
 	//	AudioServerPlugIns only support two interfaces, IUnknown (which has to be supported by all
 	//	CFPlugIns and AudioServerPlugInDriverInterface (which is the actual interface the HAL will
@@ -682,7 +686,7 @@ Done:
 	return theAnswer;
 }
 
-static ULONG	SalamSink_AddRef(void* inDriver)
+static ULONG	SalamAudioRouter_AddRef(void* inDriver)
 {
 	//	This call returns the resulting reference count after the increment.
 	
@@ -690,7 +694,7 @@ static ULONG	SalamSink_AddRef(void* inDriver)
 	ULONG theAnswer = 0;
 	
 	//	check the arguments
-	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamSink_AddRef: bad driver reference");
+	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamAudioRouter_AddRef: bad driver reference");
 
 	//	increment the refcount
 	pthread_mutex_lock(&gPlugIn_StateMutex);
@@ -705,7 +709,7 @@ Done:
 	return theAnswer;
 }
 
-static ULONG	SalamSink_Release(void* inDriver)
+static ULONG	SalamAudioRouter_Release(void* inDriver)
 {
 	//	This call returns the resulting reference count after the decrement.
 
@@ -713,7 +717,7 @@ static ULONG	SalamSink_Release(void* inDriver)
 	ULONG theAnswer = 0;
 	
 	//	check the arguments
-	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamSink_Release: bad driver reference");
+	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamAudioRouter_Release: bad driver reference");
 
 	//	decrement the refcount
 	pthread_mutex_lock(&gPlugIn_StateMutex);
@@ -733,7 +737,7 @@ Done:
 
 #pragma mark Basic Operations
 
-static OSStatus	SalamSink_Initialize(AudioServerPlugInDriverRef inDriver, AudioServerPlugInHostRef inHost)
+static OSStatus	SalamAudioRouter_Initialize(AudioServerPlugInDriverRef inDriver, AudioServerPlugInHostRef inHost)
 {
 	//	The job of this method is, as the name implies, to get the driver initialized. One specific
 	//	thing that needs to be done is to store the AudioServerPlugInHostRef so that it can be used
@@ -746,7 +750,7 @@ static OSStatus	SalamSink_Initialize(AudioServerPlugInDriverRef inDriver, AudioS
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_Initialize: bad driver reference");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_Initialize: bad driver reference");
 	
 	//	store the AudioServerPlugInHostRef
 	gPlugIn_Host = inHost;
@@ -784,7 +788,7 @@ static OSStatus	SalamSink_Initialize(AudioServerPlugInDriverRef inDriver, AudioS
 	//	set the box name directly as a last resort
 	if(gBox_Name == NULL)
 	{
-		gBox_Name = CFSTR("SalamSink Box");
+		gBox_Name = CFSTR("SalamAudioRouter Box");
 	}
 	
 	//	calculate the host ticks per frame
@@ -795,13 +799,13 @@ static OSStatus	SalamSink_Initialize(AudioServerPlugInDriverRef inDriver, AudioS
 	gDevice_HostTicksPerFrame = theHostClockFrequency / gDevice_SampleRate;
     gDevice_AdjustedTicksPerFrame = gDevice_HostTicksPerFrame - gDevice_HostTicksPerFrame/100.0 * 2.0*(gPitch_Adjust - 0.5);
     
-    // DebugMsg("SalamSink theTimeBaseInfo.numer: %u \t theTimeBaseInfo.denom: %u", theTimeBaseInfo.numer, theTimeBaseInfo.denom);
+    // DebugMsg("SalamAudioRouter theTimeBaseInfo.numer: %u \t theTimeBaseInfo.denom: %u", theTimeBaseInfo.numer, theTimeBaseInfo.denom);
 	
 Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_CreateDevice(AudioServerPlugInDriverRef inDriver, CFDictionaryRef inDescription, const AudioServerPlugInClientInfo* inClientInfo, AudioObjectID* outDeviceObjectID)
+static OSStatus	SalamAudioRouter_CreateDevice(AudioServerPlugInDriverRef inDriver, CFDictionaryRef inDescription, const AudioServerPlugInClientInfo* inClientInfo, AudioObjectID* outDeviceObjectID)
 {
 	//	This method is used to tell a driver that implements the Transport Manager semantics to
 	//	create an AudioEndpointDevice from a set of AudioEndpoints. Since this driver is not a
@@ -814,13 +818,13 @@ static OSStatus	SalamSink_CreateDevice(AudioServerPlugInDriverRef inDriver, CFDi
 	OSStatus theAnswer = kAudioHardwareUnsupportedOperationError;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_CreateDevice: bad driver reference");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_CreateDevice: bad driver reference");
 
 Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_DestroyDevice(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID)
+static OSStatus	SalamAudioRouter_DestroyDevice(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID)
 {
 	//	This method is used to tell a driver that implements the Transport Manager semantics to
 	//	destroy an AudioEndpointDevice. Since this driver is not a Transport Manager, we just check
@@ -832,13 +836,13 @@ static OSStatus	SalamSink_DestroyDevice(AudioServerPlugInDriverRef inDriver, Aud
 	OSStatus theAnswer = kAudioHardwareUnsupportedOperationError;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_DestroyDevice: bad driver reference");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_DestroyDevice: bad driver reference");
 
 Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_AddDeviceClient(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, const AudioServerPlugInClientInfo* inClientInfo)
+static OSStatus	SalamAudioRouter_AddDeviceClient(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, const AudioServerPlugInClientInfo* inClientInfo)
 {
 	//	This method is used to inform the driver about a new client that is using the given device.
 	//	This allows the device to act differently depending on who the client is. This driver does
@@ -851,14 +855,14 @@ static OSStatus	SalamSink_AddDeviceClient(AudioServerPlugInDriverRef inDriver, A
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_AddDeviceClient: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_AddDeviceClient: bad device ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_AddDeviceClient: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_AddDeviceClient: bad device ID");
 
 Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_RemoveDeviceClient(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, const AudioServerPlugInClientInfo* inClientInfo)
+static OSStatus	SalamAudioRouter_RemoveDeviceClient(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, const AudioServerPlugInClientInfo* inClientInfo)
 {
 	//	This method is used to inform the driver about a client that is no longer using the given
 	//	device. This driver does not track clients, so we just check the arguments and return
@@ -870,14 +874,14 @@ static OSStatus	SalamSink_RemoveDeviceClient(AudioServerPlugInDriverRef inDriver
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_RemoveDeviceClient: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_RemoveDeviceClient: bad device ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_RemoveDeviceClient: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_RemoveDeviceClient: bad device ID");
 
 Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_PerformDeviceConfigurationChange(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt64 inChangeAction, void* inChangeInfo)
+static OSStatus	SalamAudioRouter_PerformDeviceConfigurationChange(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt64 inChangeAction, void* inChangeInfo)
 {
 	//	This method is called to tell the device that it can perform the configuration change that it
 	//	had requested via a call to the host method, RequestDeviceConfigurationChange(). The
@@ -901,8 +905,8 @@ static OSStatus	SalamSink_PerformDeviceConfigurationChange(AudioServerPlugInDriv
     Float64 newSampleRate = 0.0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_PerformDeviceConfigurationChange: bad driver reference");
-    FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_PerformDeviceConfigurationChange: bad device ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_PerformDeviceConfigurationChange: bad driver reference");
+    FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_PerformDeviceConfigurationChange: bad device ID");
     switch(inChangeAction)
     {
         case ChangeAction_EnablePitchControl:
@@ -919,7 +923,7 @@ static OSStatus	SalamSink_PerformDeviceConfigurationChange(AudioServerPlugInDriv
             pthread_mutex_lock(&gPlugIn_StateMutex);
             newSampleRate = gDevice_RequestedSampleRate;
             pthread_mutex_unlock(&gPlugIn_StateMutex);
-            FailWithAction(!is_valid_sample_rate(newSampleRate), theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_PerformDeviceConfigurationChange: bad sample rate");
+            FailWithAction(!is_valid_sample_rate(newSampleRate), theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_PerformDeviceConfigurationChange: bad sample rate");
             
             //	lock the state mutex
             pthread_mutex_lock(&gPlugIn_StateMutex);
@@ -938,7 +942,7 @@ static OSStatus	SalamSink_PerformDeviceConfigurationChange(AudioServerPlugInDriv
             //	unlock the state mutex
             pthread_mutex_unlock(&gPlugIn_StateMutex);
             
-            // DebugMsg("SalamSink theTimeBaseInfo.numer: %u \t theTimeBaseInfo.denom: %u", theTimeBaseInfo.numer, theTimeBaseInfo.denom);
+            // DebugMsg("SalamAudioRouter theTimeBaseInfo.numer: %u \t theTimeBaseInfo.denom: %u", theTimeBaseInfo.numer, theTimeBaseInfo.denom);
             break;
     };
 	
@@ -946,7 +950,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_AbortDeviceConfigurationChange(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt64 inChangeAction, void* inChangeInfo)
+static OSStatus	SalamAudioRouter_AbortDeviceConfigurationChange(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt64 inChangeAction, void* inChangeInfo)
 {
 	//	This method is called to tell the driver that a request for a config change has been denied.
 	//	This provides the driver an opportunity to clean up any state associated with the request.
@@ -959,8 +963,8 @@ static OSStatus	SalamSink_AbortDeviceConfigurationChange(AudioServerPlugInDriver
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_PerformDeviceConfigurationChange: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_PerformDeviceConfigurationChange: bad device ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_PerformDeviceConfigurationChange: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_PerformDeviceConfigurationChange: bad device ID");
 
 Done:
 	return theAnswer;
@@ -968,7 +972,7 @@ Done:
 
 #pragma mark Property Operations
 
-static Boolean	SalamSink_HasProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
+static Boolean	SalamAudioRouter_HasProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
 {
 	//	This method returns whether or not the given object has the given property.
 	
@@ -976,30 +980,30 @@ static Boolean	SalamSink_HasProperty(AudioServerPlugInDriverRef inDriver, AudioO
 	Boolean theAnswer = false;
 	
 	//	check the arguments
-	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamSink_HasProperty: bad driver reference");
-	FailIf(inAddress == NULL, Done, "SalamSink_HasProperty: no address");
+	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamAudioRouter_HasProperty: bad driver reference");
+	FailIf(inAddress == NULL, Done, "SalamAudioRouter_HasProperty: no address");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPropertyData() method.
+	//	property in the SalamAudioRouter_GetPropertyData() method.
 	switch(inObjectID)
 	{
 		case kObjectID_PlugIn:
-			theAnswer = SalamSink_HasPlugInProperty(inDriver, inObjectID, inClientProcessID, inAddress);
+			theAnswer = SalamAudioRouter_HasPlugInProperty(inDriver, inObjectID, inClientProcessID, inAddress);
 			break;
 		
 		case kObjectID_Box:
-			theAnswer = SalamSink_HasBoxProperty(inDriver, inObjectID, inClientProcessID, inAddress);
+			theAnswer = SalamAudioRouter_HasBoxProperty(inDriver, inObjectID, inClientProcessID, inAddress);
 			break;
 		
 		case kObjectID_Device:
         case kObjectID_Device2:
-			theAnswer = SalamSink_HasDeviceProperty(inDriver, inObjectID, inClientProcessID, inAddress);
+			theAnswer = SalamAudioRouter_HasDeviceProperty(inDriver, inObjectID, inClientProcessID, inAddress);
 			break;
 		
 		case kObjectID_Stream_Input:
 		case kObjectID_Stream_Output:
-			theAnswer = SalamSink_HasStreamProperty(inDriver, inObjectID, inClientProcessID, inAddress);
+			theAnswer = SalamAudioRouter_HasStreamProperty(inDriver, inObjectID, inClientProcessID, inAddress);
 			break;
 		
 		case kObjectID_Volume_Output_Master:
@@ -1008,7 +1012,7 @@ static Boolean	SalamSink_HasProperty(AudioServerPlugInDriverRef inDriver, AudioO
 		case kObjectID_Mute_Input_Master:
 		case kObjectID_Pitch_Adjust:
         case kObjectID_ClockSource:
-			theAnswer = SalamSink_HasControlProperty(inDriver, inObjectID, inClientProcessID, inAddress);
+			theAnswer = SalamAudioRouter_HasControlProperty(inDriver, inObjectID, inClientProcessID, inAddress);
 			break;
 	};
 
@@ -1016,7 +1020,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_IsPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
+static OSStatus	SalamAudioRouter_IsPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
 {
 	//	This method returns whether or not the given property on the object can have its value
 	//	changed.
@@ -1025,31 +1029,31 @@ static OSStatus	SalamSink_IsPropertySettable(AudioServerPlugInDriverRef inDriver
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsPropertySettable: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsPropertySettable: no address");
-	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsPropertySettable: no place to put the return value");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsPropertySettable: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsPropertySettable: no address");
+	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsPropertySettable: no place to put the return value");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPropertyData() method.
+	//	property in the SalamAudioRouter_GetPropertyData() method.
 	switch(inObjectID)
 	{
 		case kObjectID_PlugIn:
-			theAnswer = SalamSink_IsPlugInPropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
+			theAnswer = SalamAudioRouter_IsPlugInPropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
 			break;
 		
 		case kObjectID_Box:
-			theAnswer = SalamSink_IsBoxPropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
+			theAnswer = SalamAudioRouter_IsBoxPropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
 			break;
 		
 		case kObjectID_Device:
         case kObjectID_Device2:
-			theAnswer = SalamSink_IsDevicePropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
+			theAnswer = SalamAudioRouter_IsDevicePropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
 			break;
 		
 		case kObjectID_Stream_Input:
 		case kObjectID_Stream_Output:
-			theAnswer = SalamSink_IsStreamPropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
+			theAnswer = SalamAudioRouter_IsStreamPropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
 			break;
 
 		case kObjectID_Volume_Output_Master:
@@ -1058,7 +1062,7 @@ static OSStatus	SalamSink_IsPropertySettable(AudioServerPlugInDriverRef inDriver
 		case kObjectID_Mute_Input_Master:
 		case kObjectID_Pitch_Adjust:
         case kObjectID_ClockSource:
-			theAnswer = SalamSink_IsControlPropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
+			theAnswer = SalamAudioRouter_IsControlPropertySettable(inDriver, inObjectID, inClientProcessID, inAddress, outIsSettable);
 			break;
 
 		default:
@@ -1070,7 +1074,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
+static OSStatus	SalamAudioRouter_GetPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
 {
 	//	This method returns the byte size of the property's data.
 	
@@ -1078,31 +1082,31 @@ static OSStatus	SalamSink_GetPropertyDataSize(AudioServerPlugInDriverRef inDrive
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetPropertyDataSize: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPropertyDataSize: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPropertyDataSize: no place to put the return value");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetPropertyDataSize: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPropertyDataSize: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPropertyDataSize: no place to put the return value");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPropertyData() method.
+	//	property in the SalamAudioRouter_GetPropertyData() method.
 	switch(inObjectID)
 	{
 		case kObjectID_PlugIn:
-			theAnswer = SalamSink_GetPlugInPropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
+			theAnswer = SalamAudioRouter_GetPlugInPropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
 			break;
 		
 		case kObjectID_Box:
-			theAnswer = SalamSink_GetBoxPropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
+			theAnswer = SalamAudioRouter_GetBoxPropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
 			break;
 		
 		case kObjectID_Device:
         case kObjectID_Device2:
-			theAnswer = SalamSink_GetDevicePropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
+			theAnswer = SalamAudioRouter_GetDevicePropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
 			break;
 		
 		case kObjectID_Stream_Input:
 		case kObjectID_Stream_Output:
-			theAnswer = SalamSink_GetStreamPropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
+			theAnswer = SalamAudioRouter_GetStreamPropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
 			break;
 			
 		case kObjectID_Volume_Output_Master:
@@ -1111,7 +1115,7 @@ static OSStatus	SalamSink_GetPropertyDataSize(AudioServerPlugInDriverRef inDrive
 		case kObjectID_Mute_Input_Master:
 		case kObjectID_Pitch_Adjust:
         case kObjectID_ClockSource:
-			theAnswer = SalamSink_GetControlPropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
+			theAnswer = SalamAudioRouter_GetControlPropertyDataSize(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, outDataSize);
 			break;
 			
 		default:
@@ -1123,16 +1127,16 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
+static OSStatus	SalamAudioRouter_GetPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
 {
 	//	declare the local variables
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPropertyData: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPropertyData: no place to put the return value size");
-	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPropertyData: no place to put the return value");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPropertyData: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPropertyData: no place to put the return value size");
+	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPropertyData: no place to put the return value");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required.
@@ -1142,21 +1146,21 @@ static OSStatus	SalamSink_GetPropertyData(AudioServerPlugInDriverRef inDriver, A
 	switch(inObjectID)
 	{
 		case kObjectID_PlugIn:
-			theAnswer = SalamSink_GetPlugInPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
+			theAnswer = SalamAudioRouter_GetPlugInPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
 			break;
 		
 		case kObjectID_Box:
-			theAnswer = SalamSink_GetBoxPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
+			theAnswer = SalamAudioRouter_GetBoxPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
 			break;
 		
 		case kObjectID_Device:
         case kObjectID_Device2:
-			theAnswer = SalamSink_GetDevicePropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
+			theAnswer = SalamAudioRouter_GetDevicePropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
 			break;
 		
 		case kObjectID_Stream_Input:
 		case kObjectID_Stream_Output:
-			theAnswer = SalamSink_GetStreamPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
+			theAnswer = SalamAudioRouter_GetStreamPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
 			break;
 		
 		case kObjectID_Volume_Output_Master:
@@ -1165,7 +1169,7 @@ static OSStatus	SalamSink_GetPropertyData(AudioServerPlugInDriverRef inDriver, A
 		case kObjectID_Mute_Input_Master:
 		case kObjectID_Pitch_Adjust:
         case kObjectID_ClockSource:
-			theAnswer = SalamSink_GetControlPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
+			theAnswer = SalamAudioRouter_GetControlPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, outDataSize, outData);
 			break;
 			
 		default:
@@ -1177,7 +1181,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_SetPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData)
+static OSStatus	SalamAudioRouter_SetPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData)
 {
 	//	declare the local variables
 	OSStatus theAnswer = 0;
@@ -1185,30 +1189,30 @@ static OSStatus	SalamSink_SetPropertyData(AudioServerPlugInDriverRef inDriver, A
 	AudioObjectPropertyAddress theChangedAddresses[2];
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetPropertyData: no address");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetPropertyData: no address");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPropertyData() method.
+	//	property in the SalamAudioRouter_GetPropertyData() method.
 	switch(inObjectID)
 	{
 		case kObjectID_PlugIn:
-			theAnswer = SalamSink_SetPlugInPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
+			theAnswer = SalamAudioRouter_SetPlugInPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
 			break;
 		
 		case kObjectID_Box:
-			theAnswer = SalamSink_SetBoxPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
+			theAnswer = SalamAudioRouter_SetBoxPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
 			break;
 		
 		case kObjectID_Device:
         case kObjectID_Device2:
-			theAnswer = SalamSink_SetDevicePropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
+			theAnswer = SalamAudioRouter_SetDevicePropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
 			break;
 		
 		case kObjectID_Stream_Input:
 		case kObjectID_Stream_Output:
-			theAnswer = SalamSink_SetStreamPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
+			theAnswer = SalamAudioRouter_SetStreamPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
 			break;
 			
 		case kObjectID_Volume_Output_Master:
@@ -1217,7 +1221,7 @@ static OSStatus	SalamSink_SetPropertyData(AudioServerPlugInDriverRef inDriver, A
 		case kObjectID_Mute_Input_Master:
 		case kObjectID_Pitch_Adjust:
         case kObjectID_ClockSource:
-			theAnswer = SalamSink_SetControlPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
+			theAnswer = SalamAudioRouter_SetControlPropertyData(inDriver, inObjectID, inClientProcessID, inAddress, inQualifierDataSize, inQualifierData, inDataSize, inData, &theNumberPropertiesChanged, theChangedAddresses);
 			break;
 			
 		default:
@@ -1237,7 +1241,7 @@ Done:
 
 #pragma mark PlugIn Property Operations
 
-static Boolean	SalamSink_HasPlugInProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
+static Boolean	SalamAudioRouter_HasPlugInProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
 {
 	//	This method returns whether or not the plug-in object has the given property.
 	
@@ -1247,14 +1251,14 @@ static Boolean	SalamSink_HasPlugInProperty(AudioServerPlugInDriverRef inDriver, 
 	Boolean theAnswer = false;
 	
 	//	check the arguments
-	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamSink_HasPlugInProperty: bad driver reference");
-	FailIf(inAddress == NULL, Done, "SalamSink_HasPlugInProperty: no address");
-	FailIf(inObjectID != kObjectID_PlugIn, Done, "SalamSink_HasPlugInProperty: not the plug-in object");
+	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamAudioRouter_HasPlugInProperty: bad driver reference");
+	FailIf(inAddress == NULL, Done, "SalamAudioRouter_HasPlugInProperty: no address");
+	FailIf(inObjectID != kObjectID_PlugIn, Done, "SalamAudioRouter_HasPlugInProperty: not the plug-in object");
 	
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPlugInPropertyData() method.
+	//	property in the SalamAudioRouter_GetPlugInPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -1275,7 +1279,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_IsPlugInPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
+static OSStatus	SalamAudioRouter_IsPlugInPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
 {
 	//	This method returns whether or not the given property on the plug-in object can have its
 	//	value changed.
@@ -1286,14 +1290,14 @@ static OSStatus	SalamSink_IsPlugInPropertySettable(AudioServerPlugInDriverRef in
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsPlugInPropertySettable: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsPlugInPropertySettable: no address");
-	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsPlugInPropertySettable: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_PlugIn, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsPlugInPropertySettable: not the plug-in object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsPlugInPropertySettable: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsPlugInPropertySettable: no address");
+	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsPlugInPropertySettable: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_PlugIn, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsPlugInPropertySettable: not the plug-in object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPlugInPropertyData() method.
+	//	property in the SalamAudioRouter_GetPlugInPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -1318,7 +1322,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetPlugInPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
+static OSStatus	SalamAudioRouter_GetPlugInPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
 {
 	//	This method returns the byte size of the property's data.
 	
@@ -1328,14 +1332,14 @@ static OSStatus	SalamSink_GetPlugInPropertyDataSize(AudioServerPlugInDriverRef i
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetPlugInPropertyDataSize: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPlugInPropertyDataSize: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPlugInPropertyDataSize: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_PlugIn, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetPlugInPropertyDataSize: not the plug-in object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetPlugInPropertyDataSize: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPlugInPropertyDataSize: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPlugInPropertyDataSize: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_PlugIn, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetPlugInPropertyDataSize: not the plug-in object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPlugInPropertyData() method.
+	//	property in the SalamAudioRouter_GetPlugInPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -1401,7 +1405,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetPlugInPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
+static OSStatus	SalamAudioRouter_GetPlugInPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
 {
 	#pragma unused(inClientProcessID)
 	
@@ -1410,11 +1414,11 @@ static OSStatus	SalamSink_GetPlugInPropertyData(AudioServerPlugInDriverRef inDri
 	UInt32 theNumberItemsToFetch;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetPlugInPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPlugInPropertyData: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPlugInPropertyData: no place to put the return value size");
-	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetPlugInPropertyData: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_PlugIn, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetPlugInPropertyData: not the plug-in object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetPlugInPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPlugInPropertyData: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPlugInPropertyData: no place to put the return value size");
+	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetPlugInPropertyData: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_PlugIn, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetPlugInPropertyData: not the plug-in object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required.
@@ -1425,28 +1429,28 @@ static OSStatus	SalamSink_GetPlugInPropertyData(AudioServerPlugInDriverRef inDri
 	{
 		case kAudioObjectPropertyBaseClass:
 			//	The base class for kAudioPlugInClassID is kAudioObjectClassID
-			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the plug-in");
+			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the plug-in");
 			*((AudioClassID*)outData) = kAudioObjectClassID;
 			*outDataSize = sizeof(AudioClassID);
 			break;
 			
 		case kAudioObjectPropertyClass:
 			//	The class is always kAudioPlugInClassID for regular drivers
-			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the plug-in");
+			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the plug-in");
 			*((AudioClassID*)outData) = kAudioPlugInClassID;
 			*outDataSize = sizeof(AudioClassID);
 			break;
 			
 		case kAudioObjectPropertyOwner:
 			//	The plug-in doesn't have an owning object
-			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the plug-in");
+			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the plug-in");
 			*((AudioObjectID*)outData) = kAudioObjectUnknown;
 			*outDataSize = sizeof(AudioObjectID);
 			break;
 			
 		case kAudioObjectPropertyManufacturer:
 			//	This is the human readable name of the maker of the plug-in.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the plug-in");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the plug-in");
 			*((CFStringRef*)outData) = CFSTR(kManufacturer_Name);
 			*outDataSize = sizeof(CFStringRef);
 			break;
@@ -1506,9 +1510,9 @@ static OSStatus	SalamSink_GetPlugInPropertyData(AudioServerPlugInDriverRef inDri
 			//	just the one box. Note that it is not an error if the string in the
 			//	qualifier doesn't match any devices. In such case, kAudioObjectUnknown is
 			//	the object ID to return.
-			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: not enough space for the return value of kAudioPlugInPropertyTranslateUIDToBox");
-			FailWithAction(inQualifierDataSize == sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: the qualifier is the wrong size for kAudioPlugInPropertyTranslateUIDToBox");
-			FailWithAction(inQualifierData == NULL, theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: no qualifier for kAudioPlugInPropertyTranslateUIDToBox");
+			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: not enough space for the return value of kAudioPlugInPropertyTranslateUIDToBox");
+			FailWithAction(inQualifierDataSize == sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: the qualifier is the wrong size for kAudioPlugInPropertyTranslateUIDToBox");
+			FailWithAction(inQualifierData == NULL, theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: no qualifier for kAudioPlugInPropertyTranslateUIDToBox");
 
 			CFStringRef boxUID = get_box_uid();
 
@@ -1570,9 +1574,9 @@ static OSStatus	SalamSink_GetPlugInPropertyData(AudioServerPlugInDriverRef inDri
 			//	just the one device. Note that it is not an error if the string in the
 			//	qualifier doesn't match any devices. In such case, kAudioObjectUnknown is
 			//	the object ID to return.
-			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: not enough space for the return value of kAudioPlugInPropertyTranslateUIDToDevice");
-			FailWithAction(inQualifierDataSize == sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: the qualifier is the wrong size for kAudioPlugInPropertyTranslateUIDToDevice");
-			FailWithAction(inQualifierData == NULL, theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: no qualifier for kAudioPlugInPropertyTranslateUIDToDevice");
+			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: not enough space for the return value of kAudioPlugInPropertyTranslateUIDToDevice");
+			FailWithAction(inQualifierDataSize == sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: the qualifier is the wrong size for kAudioPlugInPropertyTranslateUIDToDevice");
+			FailWithAction(inQualifierData == NULL, theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: no qualifier for kAudioPlugInPropertyTranslateUIDToDevice");
             
             
 			
@@ -1600,7 +1604,7 @@ static OSStatus	SalamSink_GetPlugInPropertyData(AudioServerPlugInDriverRef inDri
 			//	The resource bundle is a path relative to the path of the plug-in's bundle.
 			//	To specify that the plug-in bundle itself should be used, we just return the
 			//	empty string.
-			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetPlugInPropertyData: not enough space for the return value of kAudioPlugInPropertyResourceBundle");
+			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetPlugInPropertyData: not enough space for the return value of kAudioPlugInPropertyResourceBundle");
 			*((CFStringRef*)outData) = CFSTR("");
 			*outDataSize = sizeof(CFStringRef);
 			break;
@@ -1614,7 +1618,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_SetPlugInPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
+static OSStatus	SalamAudioRouter_SetPlugInPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
 {
 	#pragma unused(inClientProcessID, inQualifierDataSize, inQualifierData, inDataSize, inData)
 	
@@ -1622,18 +1626,18 @@ static OSStatus	SalamSink_SetPlugInPropertyData(AudioServerPlugInDriverRef inDri
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetPlugInPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetPlugInPropertyData: no address");
-	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetPlugInPropertyData: no place to return the number of properties that changed");
-	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetPlugInPropertyData: no place to return the properties that changed");
-	FailWithAction(inObjectID != kObjectID_PlugIn, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetPlugInPropertyData: not the plug-in object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetPlugInPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetPlugInPropertyData: no address");
+	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetPlugInPropertyData: no place to return the number of properties that changed");
+	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetPlugInPropertyData: no place to return the properties that changed");
+	FailWithAction(inObjectID != kObjectID_PlugIn, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetPlugInPropertyData: not the plug-in object");
 	
 	//	initialize the returned number of changed properties
 	*outNumberPropertiesChanged = 0;
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPlugInPropertyData() method.
+	//	property in the SalamAudioRouter_GetPlugInPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		default:
@@ -1647,7 +1651,7 @@ Done:
 
 #pragma mark Box Property Operations
 
-static Boolean	SalamSink_HasBoxProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
+static Boolean	SalamAudioRouter_HasBoxProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
 {
 	//	This method returns whether or not the box object has the given property.
 	
@@ -1657,14 +1661,14 @@ static Boolean	SalamSink_HasBoxProperty(AudioServerPlugInDriverRef inDriver, Aud
 	Boolean theAnswer = false;
 	
 	//	check the arguments
-	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamSink_HasBoxProperty: bad driver reference");
-	FailIf(inAddress == NULL, Done, "SalamSink_HasBoxProperty: no address");
-	FailIf(inObjectID != kObjectID_Box, Done, "SalamSink_HasBoxProperty: not the box object");
+	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamAudioRouter_HasBoxProperty: bad driver reference");
+	FailIf(inAddress == NULL, Done, "SalamAudioRouter_HasBoxProperty: no address");
+	FailIf(inObjectID != kObjectID_Box, Done, "SalamAudioRouter_HasBoxProperty: not the box object");
 	
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetBoxPropertyData() method.
+	//	property in the SalamAudioRouter_GetBoxPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -1694,7 +1698,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_IsBoxPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
+static OSStatus	SalamAudioRouter_IsBoxPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
 {
 	//	This method returns whether or not the given property on the plug-in object can have its
 	//	value changed.
@@ -1705,14 +1709,14 @@ static OSStatus	SalamSink_IsBoxPropertySettable(AudioServerPlugInDriverRef inDri
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsBoxPropertySettable: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsBoxPropertySettable: no address");
-	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsBoxPropertySettable: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_Box, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsBoxPropertySettable: not the plug-in object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsBoxPropertySettable: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsBoxPropertySettable: no address");
+	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsBoxPropertySettable: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_Box, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsBoxPropertySettable: not the plug-in object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetBoxPropertyData() method.
+	//	property in the SalamAudioRouter_GetBoxPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -1749,7 +1753,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetBoxPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
+static OSStatus	SalamAudioRouter_GetBoxPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
 {
 	//	This method returns the byte size of the property's data.
 	
@@ -1759,14 +1763,14 @@ static OSStatus	SalamSink_GetBoxPropertyDataSize(AudioServerPlugInDriverRef inDr
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetBoxPropertyDataSize: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetBoxPropertyDataSize: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetBoxPropertyDataSize: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_Box, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetBoxPropertyDataSize: not the plug-in object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetBoxPropertyDataSize: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetBoxPropertyDataSize: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetBoxPropertyDataSize: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_Box, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetBoxPropertyDataSize: not the plug-in object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetBoxPropertyData() method.
+	//	property in the SalamAudioRouter_GetBoxPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -1858,7 +1862,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
+static OSStatus	SalamAudioRouter_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
 {
 	#pragma unused(inClientProcessID, inQualifierDataSize, inQualifierData)
 	
@@ -1866,11 +1870,11 @@ static OSStatus	SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetBoxPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetBoxPropertyData: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetBoxPropertyData: no place to put the return value size");
-	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetBoxPropertyData: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_Box, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetBoxPropertyData: not the plug-in object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetBoxPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetBoxPropertyData: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetBoxPropertyData: no place to put the return value size");
+	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetBoxPropertyData: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_Box, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetBoxPropertyData: not the plug-in object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required.
@@ -1881,28 +1885,28 @@ static OSStatus	SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 	{
 		case kAudioObjectPropertyBaseClass:
 			//	The base class for kAudioBoxClassID is kAudioObjectClassID
-			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the box");
+			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the box");
 			*((AudioClassID*)outData) = kAudioObjectClassID;
 			*outDataSize = sizeof(AudioClassID);
 			break;
 			
 		case kAudioObjectPropertyClass:
 			//	The class is always kAudioBoxClassID for regular drivers
-			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the box");
+			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the box");
 			*((AudioClassID*)outData) = kAudioBoxClassID;
 			*outDataSize = sizeof(AudioClassID);
 			break;
 			
 		case kAudioObjectPropertyOwner:
 			//	The owner is the plug-in object
-			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the box");
+			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the box");
 			*((AudioObjectID*)outData) = kObjectID_PlugIn;
 			*outDataSize = sizeof(AudioObjectID);
 			break;
 			
 		case kAudioObjectPropertyName:
 			//	This is the human readable name of the maker of the box.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the box");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the box");
 			pthread_mutex_lock(&gPlugIn_StateMutex);
 			*((CFStringRef*)outData) = gBox_Name;
 			pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -1915,14 +1919,14 @@ static OSStatus	SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 			
 		case kAudioObjectPropertyModelName:
 			//	This is the human readable name of the maker of the box.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the box");
-			*((CFStringRef*)outData) = CFSTR("SalamSink");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the box");
+			*((CFStringRef*)outData) = CFSTR("SalamAudioRouter");
 			*outDataSize = sizeof(CFStringRef);
 			break;
 			
 		case kAudioObjectPropertyManufacturer:
 			//	This is the human readable name of the maker of the box.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the box");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the box");
 			*((CFStringRef*)outData) = CFSTR("Ordinexis Sdn Bhd");
 			*outDataSize = sizeof(CFStringRef);
 			break;
@@ -1934,25 +1938,25 @@ static OSStatus	SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 			
 		case kAudioObjectPropertyIdentify:
 			//	This is used to highling the device in the UI, but it's value has no meaning
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyIdentify for the box");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyIdentify for the box");
 			*((UInt32*)outData) = 0;
 			*outDataSize = sizeof(UInt32);
 			break;
 			
 		case kAudioObjectPropertySerialNumber:
 			//	This is the human readable serial number of the box.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertySerialNumber for the box");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertySerialNumber for the box");
 			*((CFStringRef*)outData) = CFSTR("dd658747-4b9a-4de8-a001-c6a2ef1bb235");
 			*outDataSize = sizeof(CFStringRef);
 			break;
 			
 		case kAudioObjectPropertyFirmwareVersion:
 			//	This is the human readable firmware version of the box.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyFirmwareVersion for the box");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyFirmwareVersion for the box");
 			CFBundleRef theVersionBundle = CFBundleGetBundleWithIdentifier(CFSTR(kPlugIn_BundleID));
-			FailWithAction(theVersionBundle == NULL, theAnswer = kAudioHardwareUnspecifiedError, Done, "SalamSink_GetBoxPropertyData: could not get the plug-in bundle for kAudioObjectPropertyFirmwareVersion");
+			FailWithAction(theVersionBundle == NULL, theAnswer = kAudioHardwareUnspecifiedError, Done, "SalamAudioRouter_GetBoxPropertyData: could not get the plug-in bundle for kAudioObjectPropertyFirmwareVersion");
 			CFStringRef version = (CFStringRef)CFBundleGetValueForInfoDictionaryKey(theVersionBundle, CFSTR("CFBundleShortVersionString"));
-			FailWithAction(version == NULL, theAnswer = kAudioHardwareUnspecifiedError, Done, "SalamSink_GetBoxPropertyData: could not get CFBundleShortVersionString for kAudioObjectPropertyFirmwareVersion");
+			FailWithAction(version == NULL, theAnswer = kAudioHardwareUnspecifiedError, Done, "SalamAudioRouter_GetBoxPropertyData: could not get CFBundleShortVersionString for kAudioObjectPropertyFirmwareVersion");
 			CFRetain(version);
 			*((CFStringRef*)outData) = version;
 			*outDataSize = sizeof(CFStringRef);
@@ -1960,7 +1964,7 @@ static OSStatus	SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 			
 		case kAudioBoxPropertyBoxUID:
 			//	Boxes have UIDs the same as devices
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the box");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the box");
 
 			*((CFStringRef*)outData) = get_box_uid();
 			*outDataSize = sizeof(CFStringRef);
@@ -1970,42 +1974,42 @@ static OSStatus	SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 			//	This value represents how the device is attached to the system. This can be
 			//	any 32 bit integer, but common values for this property are defined in
 			//	<CoreAudio/AudioHardwareBase.h>
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioDevicePropertyTransportType for the box");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioDevicePropertyTransportType for the box");
 			*((UInt32*)outData) = kAudioDeviceTransportTypeVirtual;
 			*outDataSize = sizeof(UInt32);
 			break;
 			
 		case kAudioBoxPropertyHasAudio:
 			//	Indicates whether or not the box has audio capabilities
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyHasAudio for the box");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyHasAudio for the box");
 			*((UInt32*)outData) = 1;
 			*outDataSize = sizeof(UInt32);
 			break;
 			
 		case kAudioBoxPropertyHasVideo:
 			//	Indicates whether or not the box has video capabilities
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyHasVideo for the box");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyHasVideo for the box");
 			*((UInt32*)outData) = 0;
 			*outDataSize = sizeof(UInt32);
 			break;
 			
 		case kAudioBoxPropertyHasMIDI:
 			//	Indicates whether or not the box has MIDI capabilities
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyHasMIDI for the box");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyHasMIDI for the box");
 			*((UInt32*)outData) = 0;
 			*outDataSize = sizeof(UInt32);
 			break;
 			
 		case kAudioBoxPropertyIsProtected:
 			//	Indicates whether or not the box has requires authentication to use
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyIsProtected for the box");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyIsProtected for the box");
 			*((UInt32*)outData) = 0;
 			*outDataSize = sizeof(UInt32);
 			break;
 			
 		case kAudioBoxPropertyAcquired:
 			//	When set to a non-zero value, the device is acquired for use by the local machine
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyAcquired for the box");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyAcquired for the box");
 			pthread_mutex_lock(&gPlugIn_StateMutex);
 			*((UInt32*)outData) = gBox_Acquired ? 1 : 0;
 			pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -2014,7 +2018,7 @@ static OSStatus	SalamSink_GetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 			
 		case kAudioBoxPropertyAcquisitionFailed:
 			//	This is used for notifications to say when an attempt to acquire a device has failed.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyAcquisitionFailed for the box");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetBoxPropertyData: not enough space for the return value of kAudioBoxPropertyAcquisitionFailed for the box");
 			*((UInt32*)outData) = 0;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2061,7 +2065,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_SetBoxPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
+static OSStatus	SalamAudioRouter_SetBoxPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
 {
 	#pragma unused(inClientProcessID, inQualifierDataSize, inQualifierData, inDataSize, inData)
 	
@@ -2069,25 +2073,25 @@ static OSStatus	SalamSink_SetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetBoxPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetBoxPropertyData: no address");
-	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetBoxPropertyData: no place to return the number of properties that changed");
-	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetBoxPropertyData: no place to return the properties that changed");
-	FailWithAction(inObjectID != kObjectID_Box, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetBoxPropertyData: not the box object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetBoxPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetBoxPropertyData: no address");
+	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetBoxPropertyData: no place to return the number of properties that changed");
+	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetBoxPropertyData: no place to return the properties that changed");
+	FailWithAction(inObjectID != kObjectID_Box, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetBoxPropertyData: not the box object");
 	
 	//	initialize the returned number of changed properties
 	*outNumberPropertiesChanged = 0;
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetPlugInPropertyData() method.
+	//	property in the SalamAudioRouter_GetPlugInPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyName:
 			//	Boxes should allow their name to be editable
 			{
-				FailWithAction(inData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetBoxPropertyData: NULL data for kAudioObjectPropertyName");
-				FailWithAction(inDataSize != sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetBoxPropertyData: wrong size for the data for kAudioObjectPropertyName");
+				FailWithAction(inData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetBoxPropertyData: NULL data for kAudioObjectPropertyName");
+				FailWithAction(inDataSize != sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetBoxPropertyData: wrong size for the data for kAudioObjectPropertyName");
 				CFStringRef* theNewName = (CFStringRef*)inData;
 				pthread_mutex_lock(&gPlugIn_StateMutex);
 				if((theNewName != NULL) && (*theNewName != NULL))
@@ -2113,8 +2117,8 @@ static OSStatus	SalamSink_SetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 			//	of this property should only send the notification if the hardware wants the app to
 			//	flash it's UI for the device.
 			{
-				syslog(LOG_NOTICE, "The identify property has been set on the Box implemented by the SalamSink driver.");
-				FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetBoxPropertyData: wrong size for the data for kAudioObjectPropertyIdentify");
+				syslog(LOG_NOTICE, "The identify property has been set on the Box implemented by the SalamAudioRouter driver.");
+				FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetBoxPropertyData: wrong size for the data for kAudioObjectPropertyIdentify");
 				dispatch_after(dispatch_time(0, 2ULL * 1000ULL * 1000ULL * 1000ULL), dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0),	^()
 																																		{
 																																			AudioObjectPropertyAddress theAddress = { kAudioObjectPropertyIdentify, kAudioObjectPropertyScopeGlobal, kAudioObjectPropertyElementMain };
@@ -2126,7 +2130,7 @@ static OSStatus	SalamSink_SetBoxPropertyData(AudioServerPlugInDriverRef inDriver
 		case kAudioBoxPropertyAcquired:
 			//	When the box is acquired, it means the contents, namely the device, are available to the system
 			{
-				FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetBoxPropertyData: wrong size for the data for kAudioBoxPropertyAcquired");
+				FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetBoxPropertyData: wrong size for the data for kAudioBoxPropertyAcquired");
 				pthread_mutex_lock(&gPlugIn_StateMutex);
 				if(gBox_Acquired != (*((UInt32*)inData) != 0))
 				{
@@ -2165,7 +2169,7 @@ Done:
 
 #pragma mark Device Property Operations
 
-static Boolean	SalamSink_HasDeviceProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
+static Boolean	SalamAudioRouter_HasDeviceProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
 {
 	//	This method returns whether or not the given object has the given property.
 	
@@ -2175,13 +2179,13 @@ static Boolean	SalamSink_HasDeviceProperty(AudioServerPlugInDriverRef inDriver, 
 	Boolean theAnswer = false;
 	
 	//	check the arguments
-	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamSink_HasDeviceProperty: bad driver reference");
-	FailIf(inAddress == NULL, Done, "SalamSink_HasDeviceProperty: no address");
-	FailIf(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, Done, "SalamSink_HasDeviceProperty: not the device object");
+	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamAudioRouter_HasDeviceProperty: bad driver reference");
+	FailIf(inAddress == NULL, Done, "SalamAudioRouter_HasDeviceProperty: no address");
+	FailIf(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, Done, "SalamAudioRouter_HasDeviceProperty: not the device object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetDevicePropertyData() method.
+	//	property in the SalamAudioRouter_GetDevicePropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -2221,7 +2225,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_IsDevicePropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
+static OSStatus	SalamAudioRouter_IsDevicePropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
 {
 	//	This method returns whether or not the given property on the object can have its value
 	//	changed.
@@ -2232,14 +2236,14 @@ static OSStatus	SalamSink_IsDevicePropertySettable(AudioServerPlugInDriverRef in
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsDevicePropertySettable: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsDevicePropertySettable: no address");
-	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsDevicePropertySettable: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsDevicePropertySettable: not the device object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsDevicePropertySettable: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsDevicePropertySettable: no address");
+	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsDevicePropertySettable: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsDevicePropertySettable: not the device object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetDevicePropertyData() method.
+	//	property in the SalamAudioRouter_GetDevicePropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -2283,7 +2287,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetDevicePropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
+static OSStatus	SalamAudioRouter_GetDevicePropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
 {
 	//	This method returns the byte size of the property's data.
 	
@@ -2293,14 +2297,14 @@ static OSStatus	SalamSink_GetDevicePropertyDataSize(AudioServerPlugInDriverRef i
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetDevicePropertyDataSize: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetDevicePropertyDataSize: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetDevicePropertyDataSize: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetDevicePropertyDataSize: not the device object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetDevicePropertyDataSize: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetDevicePropertyDataSize: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetDevicePropertyDataSize: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetDevicePropertyDataSize: not the device object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetDevicePropertyData() method.
+	//	property in the SalamAudioRouter_GetDevicePropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -2416,7 +2420,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
+static OSStatus	SalamAudioRouter_GetDevicePropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
 {
 	#pragma unused(inClientProcessID, inQualifierDataSize, inQualifierData)
 	
@@ -2426,11 +2430,11 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 	UInt32 theItemIndex;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetDevicePropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetDevicePropertyData: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetDevicePropertyData: no place to put the return value size");
-	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetDevicePropertyData: no place to put the return value");
-	FailWithAction(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetDevicePropertyData: not the device object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetDevicePropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetDevicePropertyData: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetDevicePropertyData: no place to put the return value size");
+	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetDevicePropertyData: no place to put the return value");
+	FailWithAction(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetDevicePropertyData: not the device object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required.
@@ -2441,28 +2445,28 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 	{
 		case kAudioObjectPropertyBaseClass:
 			//	The base class for kAudioDeviceClassID is kAudioObjectClassID
-			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the device");
+			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the device");
 			*((AudioClassID*)outData) = kAudioObjectClassID;
 			*outDataSize = sizeof(AudioClassID);
 			break;
 			
 		case kAudioObjectPropertyClass:
 			//	The class is always kAudioDeviceClassID for devices created by drivers
-			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyClass for the device");
+			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyClass for the device");
 			*((AudioClassID*)outData) = kAudioDeviceClassID;
 			*outDataSize = sizeof(AudioClassID);
 			break;
 			
 		case kAudioObjectPropertyOwner:
 			//	The device's owner is the plug-in object
-			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the device");
+			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the device");
 			*((AudioObjectID*)outData) = kObjectID_PlugIn;
 			*outDataSize = sizeof(AudioObjectID);
 			break;
 			
 		case kAudioObjectPropertyName:
 			//	This is the human readable name of the device.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the device");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the device");
             
             switch (inObjectID) {
                 case kObjectID_Device:
@@ -2479,7 +2483,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			
 		case kAudioObjectPropertyManufacturer:
 			//	This is the human readable name of the maker of the plug-in.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the device");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioObjectPropertyManufacturer for the device");
 			*((CFStringRef*)outData) = CFSTR(kManufacturer_Name);
 			*outDataSize = sizeof(CFStringRef);
 			break;
@@ -2521,7 +2525,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			//	This is a CFString that is a persistent token that can identify the same
 			//	audio device across boot sessions. Note that two instances of the same
 			//	device must have different values for this property.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceUID for the device");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceUID for the device");
 
             switch (inObjectID) {
                 case kObjectID_Device:
@@ -2542,7 +2546,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			//	This is a CFString that is a persistent token that can identify audio
 			//	devices that are the same kind of device. Note that two instances of the
 			//	save device must have the same value for this property.
-			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyModelUID for the device");
+			FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyModelUID for the device");
 
             *((CFStringRef*)outData) = get_device_model_uid();
 			*outDataSize = sizeof(CFStringRef);
@@ -2552,7 +2556,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			//	This value represents how the device is attached to the system. This can be
 			//	any 32 bit integer, but common values for this property are defined in
 			//	<CoreAudio/AudioHardwareBase.h>
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyTransportType for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyTransportType for the device");
 			*((UInt32*)outData) = kAudioDeviceTransportTypeVirtual;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2603,7 +2607,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			//	devices are synchronized in hardware. Note that a device that either can't
 			//	be synchronized with others or doesn't know should return 0 for this
 			//	property.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyClockDomain for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyClockDomain for the device");
 			*((UInt32*)outData) = 0;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2612,7 +2616,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			//	This property returns whether or not the device is alive. Note that it is
 			//	not uncommon for a device to be dead but still momentarily available in the
 			//	device list. In the case of this device, it will always be alive.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceIsAlive for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceIsAlive for the device");
 			*((UInt32*)outData) = 1;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2620,7 +2624,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
         case kAudioDevicePropertyDeviceIsRunning:
             //    This property returns whether or not IO is running for the device. Note that
             //    we need to take both the state lock to check this value for thread safety.
-            FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceIsRunning for the device");
+            FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceIsRunning for the device");
             pthread_mutex_lock(&gPlugIn_StateMutex);
             if (inObjectID == kObjectID_Device) {
                 *((UInt32*)outData) = ((gDevice_IOIsRunning > 0) > 0) ? 1 : 0;
@@ -2647,7 +2651,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			//	default device for content. This is the device that iTunes and QuickTime
 			//	will use to play their content on and FaceTime will use as it's microhphone.
 			//	Nearly all devices should allow for this.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceCanBeDefaultDevice for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceCanBeDefaultDevice for the device");
 			*((UInt32*)outData) = kCanBeDefaultDevice;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2657,7 +2661,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			//	default device. This is the device that is used to play interface sounds and
 			//	other incidental or UI-related sounds on. Most devices should allow this
 			//	although devices with lots of latency may not want to.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceCanBeDefaultSystemDevice for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceCanBeDefaultSystemDevice for the device");
 			*((UInt32*)outData) = kCanBeDefaultSystemDevice;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2665,7 +2669,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 		case kAudioDevicePropertyLatency:
 			//	This property returns the presentation latency of the device. For this,
 			//	device, the value is 0 due to the fact that it always vends silence.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyLatency for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyLatency for the device");
 			*((UInt32*)outData) = 0;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2745,7 +2749,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 		case kAudioDevicePropertySafetyOffset:
 			//	This property returns the how close to now the HAL can read and write. For
 			//	this, device, the value is 0 due to the fact that it always vends silence.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertySafetyOffset for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertySafetyOffset for the device");
 			*((UInt32*)outData) = kLatency_Frame_Size;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2753,7 +2757,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 		case kAudioDevicePropertyNominalSampleRate:
 			//	This property returns the nominal sample rate of the device. Note that we
 			//	only need to take the state lock to get this value.
-			FailWithAction(inDataSize < sizeof(Float64), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyNominalSampleRate for the device");
+			FailWithAction(inDataSize < sizeof(Float64), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyNominalSampleRate for the device");
 			pthread_mutex_lock(&gPlugIn_StateMutex);
 			*((Float64*)outData) = gDevice_SampleRate;
 			pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -2789,7 +2793,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 		
 		case kAudioDevicePropertyIsHidden:
 			//	This returns whether or not the device is visible to clients.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyIsHidden for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyIsHidden for the device");
             
             switch (inObjectID) {
                 case kObjectID_Device:
@@ -2806,7 +2810,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 		case kAudioDevicePropertyPreferredChannelsForStereo:
 			//	This property returns which two channels to use as left/right for stereo
 			//	data by default. Note that the channel numbers are 1-based.xz
-			FailWithAction(inDataSize < (2 * sizeof(UInt32)), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyPreferredChannelsForStereo for the device");
+			FailWithAction(inDataSize < (2 * sizeof(UInt32)), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyPreferredChannelsForStereo for the device");
 			((UInt32*)outData)[0] = 1;
 			((UInt32*)outData)[1] = 2;
 			*outDataSize = 2 * sizeof(UInt32);
@@ -2818,7 +2822,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			{
 				//	calculate how big the
 				UInt32 theACLSize = offsetof(AudioChannelLayout, mChannelDescriptions) + (kNumber_Of_Channels * sizeof(AudioChannelDescription));
-				FailWithAction(inDataSize < theACLSize, theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyPreferredChannelLayout for the device");
+				FailWithAction(inDataSize < theACLSize, theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyPreferredChannelLayout for the device");
 				((AudioChannelLayout*)outData)->mChannelLayoutTag = kAudioChannelLayoutTag_UseChannelDescriptions;
 				((AudioChannelLayout*)outData)->mChannelBitmap = 0;
 				((AudioChannelLayout*)outData)->mNumberChannelDescriptions = kNumber_Of_Channels;
@@ -2837,7 +2841,7 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 		case kAudioDevicePropertyZeroTimeStampPeriod:
 			//	This property returns how many frames the HAL should expect to see between
 			//	successive sample times in the zero time stamps this device provides.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyZeroTimeStampPeriod for the device");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyZeroTimeStampPeriod for the device");
 			*((UInt32*)outData) = kDevice_RingBufferSize;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -2845,11 +2849,11 @@ static OSStatus	SalamSink_GetDevicePropertyData(AudioServerPlugInDriverRef inDri
 		case kAudioDevicePropertyIcon:
 			{
 				//	This is a CFURL that points to the device's Icon in the plug-in's resource bundle.
-				FailWithAction(inDataSize < sizeof(CFURLRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceUID for the device");
+				FailWithAction(inDataSize < sizeof(CFURLRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetDevicePropertyData: not enough space for the return value of kAudioDevicePropertyDeviceUID for the device");
 				CFBundleRef theBundle = CFBundleGetBundleWithIdentifier(CFSTR(kPlugIn_BundleID));
-				FailWithAction(theBundle == NULL, theAnswer = kAudioHardwareUnspecifiedError, Done, "SalamSink_GetDevicePropertyData: could not get the plug-in bundle for kAudioDevicePropertyIcon");
+				FailWithAction(theBundle == NULL, theAnswer = kAudioHardwareUnspecifiedError, Done, "SalamAudioRouter_GetDevicePropertyData: could not get the plug-in bundle for kAudioDevicePropertyIcon");
 				CFURLRef theURL = CFBundleCopyResourceURL(theBundle, CFSTR(kPlugIn_Icon), NULL, NULL);
-				FailWithAction(theURL == NULL, theAnswer = kAudioHardwareUnspecifiedError, Done, "SalamSink_GetDevicePropertyData: could not get the URL for kAudioDevicePropertyIcon");
+				FailWithAction(theURL == NULL, theAnswer = kAudioHardwareUnspecifiedError, Done, "SalamAudioRouter_GetDevicePropertyData: could not get the URL for kAudioDevicePropertyIcon");
 				*((CFURLRef*)outData) = theURL;
 				*outDataSize = sizeof(CFURLRef);
 			}
@@ -2864,7 +2868,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_SetDevicePropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
+static OSStatus	SalamAudioRouter_SetDevicePropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
 {
 	#pragma unused(inClientProcessID, inQualifierDataSize, inQualifierData)
 	
@@ -2873,18 +2877,18 @@ static OSStatus	SalamSink_SetDevicePropertyData(AudioServerPlugInDriverRef inDri
 	Float64 theOldSampleRate;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetDevicePropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetDevicePropertyData: no address");
-	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetDevicePropertyData: no place to return the number of properties that changed");
-	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetDevicePropertyData: no place to return the properties that changed");
-	FailWithAction(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetDevicePropertyData: not the device object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetDevicePropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetDevicePropertyData: no address");
+	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetDevicePropertyData: no place to return the number of properties that changed");
+	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetDevicePropertyData: no place to return the properties that changed");
+	FailWithAction(inObjectID != kObjectID_Device && inObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetDevicePropertyData: not the device object");
 	
 	//	initialize the returned number of changed properties
 	*outNumberPropertiesChanged = 0;
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetDevicePropertyData() method.
+	//	property in the SalamAudioRouter_GetDevicePropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioDevicePropertyNominalSampleRate:
@@ -2892,8 +2896,8 @@ static OSStatus	SalamSink_SetDevicePropertyData(AudioServerPlugInDriverRef inDri
 			//	RequestConfigChange/PerformConfigChange machinery.
 
 			//	check the arguments
-			FailWithAction(inDataSize != sizeof(Float64), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetDevicePropertyData: wrong size for the data for kAudioDevicePropertyNominalSampleRate");
-			FailWithAction(!is_valid_sample_rate(*(const Float64*)inData), theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetDevicePropertyData: unsupported value for kAudioDevicePropertyNominalSampleRate");
+			FailWithAction(inDataSize != sizeof(Float64), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetDevicePropertyData: wrong size for the data for kAudioDevicePropertyNominalSampleRate");
+			FailWithAction(!is_valid_sample_rate(*(const Float64*)inData), theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetDevicePropertyData: unsupported value for kAudioDevicePropertyNominalSampleRate");
 			
 			//	make sure that the new value is different than the old value
 			pthread_mutex_lock(&gPlugIn_StateMutex);
@@ -2918,7 +2922,7 @@ Done:
 
 #pragma mark Stream Property Operations
 
-static Boolean	SalamSink_HasStreamProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
+static Boolean	SalamAudioRouter_HasStreamProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
 {
 	//	This method returns whether or not the given object has the given property.
 	
@@ -2928,13 +2932,13 @@ static Boolean	SalamSink_HasStreamProperty(AudioServerPlugInDriverRef inDriver, 
 	Boolean theAnswer = false;
 	
 	//	check the arguments
-	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamSink_HasStreamProperty: bad driver reference");
-	FailIf(inAddress == NULL, Done, "SalamSink_HasStreamProperty: no address");
-	FailIf((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), Done, "SalamSink_HasStreamProperty: not a stream object");
+	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamAudioRouter_HasStreamProperty: bad driver reference");
+	FailIf(inAddress == NULL, Done, "SalamAudioRouter_HasStreamProperty: no address");
+	FailIf((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), Done, "SalamAudioRouter_HasStreamProperty: not a stream object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetStreamPropertyData() method.
+	//	property in the SalamAudioRouter_GetStreamPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -2958,7 +2962,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_IsStreamPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
+static OSStatus	SalamAudioRouter_IsStreamPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
 {
 	//	This method returns whether or not the given property on the object can have its value
 	//	changed.
@@ -2969,14 +2973,14 @@ static OSStatus	SalamSink_IsStreamPropertySettable(AudioServerPlugInDriverRef in
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsStreamPropertySettable: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsStreamPropertySettable: no address");
-	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsStreamPropertySettable: no place to put the return value");
-	FailWithAction((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsStreamPropertySettable: not a stream object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsStreamPropertySettable: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsStreamPropertySettable: no address");
+	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsStreamPropertySettable: no place to put the return value");
+	FailWithAction((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsStreamPropertySettable: not a stream object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetStreamPropertyData() method.
+	//	property in the SalamAudioRouter_GetStreamPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -3007,7 +3011,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetStreamPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
+static OSStatus	SalamAudioRouter_GetStreamPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
 {
 	//	This method returns the byte size of the property's data.
 	
@@ -3017,14 +3021,14 @@ static OSStatus	SalamSink_GetStreamPropertyDataSize(AudioServerPlugInDriverRef i
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetStreamPropertyDataSize: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetStreamPropertyDataSize: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetStreamPropertyDataSize: no place to put the return value");
-	FailWithAction((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetStreamPropertyDataSize: not a stream object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetStreamPropertyDataSize: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetStreamPropertyDataSize: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetStreamPropertyDataSize: no place to put the return value");
+	FailWithAction((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetStreamPropertyDataSize: not a stream object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetStreamPropertyData() method.
+	//	property in the SalamAudioRouter_GetStreamPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioObjectPropertyBaseClass:
@@ -3082,7 +3086,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
+static OSStatus	SalamAudioRouter_GetStreamPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
 {
 	#pragma unused(inClientProcessID, inQualifierDataSize, inQualifierData)
 	
@@ -3091,11 +3095,11 @@ static OSStatus	SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 	UInt32 theNumberItemsToFetch;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetStreamPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetStreamPropertyData: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetStreamPropertyData: no place to put the return value size");
-	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetStreamPropertyData: no place to put the return value");
-	FailWithAction((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetStreamPropertyData: not a stream object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetStreamPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetStreamPropertyData: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetStreamPropertyData: no place to put the return value size");
+	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetStreamPropertyData: no place to put the return value");
+	FailWithAction((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetStreamPropertyData: not a stream object");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required.
@@ -3106,21 +3110,21 @@ static OSStatus	SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 	{
 		case kAudioObjectPropertyBaseClass:
 			//	The base class for kAudioStreamClassID is kAudioObjectClassID
-			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the stream");
+			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the stream");
 			*((AudioClassID*)outData) = kAudioObjectClassID;
 			*outDataSize = sizeof(AudioClassID);
 			break;
 			
 		case kAudioObjectPropertyClass:
 			//	The class is always kAudioStreamClassID for streams created by drivers
-			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the stream");
+			FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the stream");
 			*((AudioClassID*)outData) = kAudioStreamClassID;
 			*outDataSize = sizeof(AudioClassID);
 			break;
 			
 		case kAudioObjectPropertyOwner:
 			//	The stream's owner is the device object
-			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the stream");
+			FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the stream");
 			*((AudioObjectID*)outData) = kObjectID_Device;
 			*outDataSize = sizeof(AudioObjectID);
 			break;
@@ -3134,7 +3138,7 @@ static OSStatus	SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 			//	This property tells the device whether or not the given stream is going to
 			//	be used for IO. Note that we need to take the state lock to examine this
 			//	value.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyIsActive for the stream");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyIsActive for the stream");
 			pthread_mutex_lock(&gPlugIn_StateMutex);
 			*((UInt32*)outData) = (inObjectID == kObjectID_Stream_Input) ? gStream_Input_IsActive : gStream_Output_IsActive;
 			pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -3143,7 +3147,7 @@ static OSStatus	SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 
 		case kAudioStreamPropertyDirection:
 			//	This returns whether the stream is an input stream or an output stream.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyDirection for the stream");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyDirection for the stream");
 			*((UInt32*)outData) = (inObjectID == kObjectID_Stream_Input) ? 1 : 0;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -3152,7 +3156,7 @@ static OSStatus	SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 			//	This returns a value that indicates what is at the other end of the stream
 			//	such as a speaker or headphones, or a microphone. Values for this property
 			//	are defined in <CoreAudio/AudioHardwareBase.h>
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyTerminalType for the stream");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyTerminalType for the stream");
 			*((UInt32*)outData) = (inObjectID == kObjectID_Stream_Input) ? kAudioStreamTerminalTypeMicrophone : kAudioStreamTerminalTypeSpeaker;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -3162,14 +3166,14 @@ static OSStatus	SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 			//	the stream. For example, if a device has two output streams with two
 			//	channels each, then the starting channel number for the first stream is 1
 			//	and the starting channel number fo the second stream is 3.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyStartingChannel for the stream");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyStartingChannel for the stream");
 			*((UInt32*)outData) = 1;
 			*outDataSize = sizeof(UInt32);
 			break;
 
 		case kAudioStreamPropertyLatency:
 			//	This property returns any additional presentation latency the stream has.
-			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyStartingChannel for the stream");
+			FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyStartingChannel for the stream");
 			*((UInt32*)outData) = kLatency_Frame_Size;
 			*outDataSize = sizeof(UInt32);
 			break;
@@ -3181,7 +3185,7 @@ static OSStatus	SalamSink_GetStreamPropertyData(AudioServerPlugInDriverRef inDri
 			//	this value.
 			//	Note that for devices that don't override the mix operation, the virtual
 			//	format has to be the same as the physical format.
-			FailWithAction(inDataSize < sizeof(AudioStreamBasicDescription), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyVirtualFormat for the stream");
+			FailWithAction(inDataSize < sizeof(AudioStreamBasicDescription), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetStreamPropertyData: not enough space for the return value of kAudioStreamPropertyVirtualFormat for the stream");
 			pthread_mutex_lock(&gPlugIn_StateMutex);
             ((AudioStreamBasicDescription*)outData)->mSampleRate = gDevice_SampleRate;
             ((AudioStreamBasicDescription*)outData)->mFormatID = kAudioFormatLinearPCM;
@@ -3239,7 +3243,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_SetStreamPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
+static OSStatus	SalamAudioRouter_SetStreamPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
 {
 	#pragma unused(inClientProcessID, inQualifierDataSize, inQualifierData)
 	
@@ -3248,24 +3252,24 @@ static OSStatus	SalamSink_SetStreamPropertyData(AudioServerPlugInDriverRef inDri
 	Float64 theOldSampleRate;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetStreamPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetStreamPropertyData: no address");
-	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetStreamPropertyData: no place to return the number of properties that changed");
-	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetStreamPropertyData: no place to return the properties that changed");
-	FailWithAction((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetStreamPropertyData: not a stream object");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetStreamPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetStreamPropertyData: no address");
+	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetStreamPropertyData: no place to return the number of properties that changed");
+	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetStreamPropertyData: no place to return the properties that changed");
+	FailWithAction((inObjectID != kObjectID_Stream_Input) && (inObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetStreamPropertyData: not a stream object");
 	
 	//	initialize the returned number of changed properties
 	*outNumberPropertiesChanged = 0;
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetStreamPropertyData() method.
+	//	property in the SalamAudioRouter_GetStreamPropertyData() method.
 	switch(inAddress->mSelector)
 	{
 		case kAudioStreamPropertyIsActive:
 			//	Changing the active state of a stream doesn't affect IO or change the structure
 			//	so we can just save the state and send the notification.
-			FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetStreamPropertyData: wrong size for the data for kAudioDevicePropertyNominalSampleRate");
+			FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetStreamPropertyData: wrong size for the data for kAudioDevicePropertyNominalSampleRate");
 			pthread_mutex_lock(&gPlugIn_StateMutex);
 			if(inObjectID == kObjectID_Stream_Input)
 			{
@@ -3298,15 +3302,15 @@ static OSStatus	SalamSink_SetStreamPropertyData(AudioServerPlugInDriverRef inDri
 			//	RequestConfigChange/PerformConfigChange machinery. Note that because this
 			//	device only supports 2 channel 32 bit float data, the only thing that can
 			//	change is the sample rate.
-			FailWithAction(inDataSize != sizeof(AudioStreamBasicDescription), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetStreamPropertyData: wrong size for the data for kAudioStreamPropertyPhysicalFormat");
-			FailWithAction(((const AudioStreamBasicDescription*)inData)->mFormatID != kAudioFormatLinearPCM, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamSink_SetStreamPropertyData: unsupported format ID for kAudioStreamPropertyPhysicalFormat");
-			FailWithAction(((const AudioStreamBasicDescription*)inData)->mFormatFlags != (kAudioFormatFlagIsFloat | kAudioFormatFlagsNativeEndian | kAudioFormatFlagIsPacked), theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamSink_SetStreamPropertyData: unsupported format flags for kAudioStreamPropertyPhysicalFormat");
-			FailWithAction(((const AudioStreamBasicDescription*)inData)->mBytesPerPacket != kBytes_Per_Frame, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamSink_SetStreamPropertyData: unsupported bytes per packet for kAudioStreamPropertyPhysicalFormat");
-			FailWithAction(((const AudioStreamBasicDescription*)inData)->mFramesPerPacket != 1, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamSink_SetStreamPropertyData: unsupported frames per packet for kAudioStreamPropertyPhysicalFormat");
-			FailWithAction(((const AudioStreamBasicDescription*)inData)->mBytesPerFrame != kBytes_Per_Frame, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamSink_SetStreamPropertyData: unsupported bytes per frame for kAudioStreamPropertyPhysicalFormat");
-			FailWithAction(((const AudioStreamBasicDescription*)inData)->mChannelsPerFrame != kNumber_Of_Channels, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamSink_SetStreamPropertyData: unsupported channels per frame for kAudioStreamPropertyPhysicalFormat");
-			FailWithAction(((const AudioStreamBasicDescription*)inData)->mBitsPerChannel != kBits_Per_Channel, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamSink_SetStreamPropertyData: unsupported bits per channel for kAudioStreamPropertyPhysicalFormat");
-			FailWithAction(!is_valid_sample_rate(((const AudioStreamBasicDescription*)inData)->mSampleRate), theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetStreamPropertyData: unsupported sample rate for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(inDataSize != sizeof(AudioStreamBasicDescription), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetStreamPropertyData: wrong size for the data for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(((const AudioStreamBasicDescription*)inData)->mFormatID != kAudioFormatLinearPCM, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamAudioRouter_SetStreamPropertyData: unsupported format ID for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(((const AudioStreamBasicDescription*)inData)->mFormatFlags != (kAudioFormatFlagIsFloat | kAudioFormatFlagsNativeEndian | kAudioFormatFlagIsPacked), theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamAudioRouter_SetStreamPropertyData: unsupported format flags for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(((const AudioStreamBasicDescription*)inData)->mBytesPerPacket != kBytes_Per_Frame, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamAudioRouter_SetStreamPropertyData: unsupported bytes per packet for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(((const AudioStreamBasicDescription*)inData)->mFramesPerPacket != 1, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamAudioRouter_SetStreamPropertyData: unsupported frames per packet for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(((const AudioStreamBasicDescription*)inData)->mBytesPerFrame != kBytes_Per_Frame, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamAudioRouter_SetStreamPropertyData: unsupported bytes per frame for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(((const AudioStreamBasicDescription*)inData)->mChannelsPerFrame != kNumber_Of_Channels, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamAudioRouter_SetStreamPropertyData: unsupported channels per frame for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(((const AudioStreamBasicDescription*)inData)->mBitsPerChannel != kBits_Per_Channel, theAnswer = kAudioDeviceUnsupportedFormatError, Done, "SalamAudioRouter_SetStreamPropertyData: unsupported bits per channel for kAudioStreamPropertyPhysicalFormat");
+			FailWithAction(!is_valid_sample_rate(((const AudioStreamBasicDescription*)inData)->mSampleRate), theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetStreamPropertyData: unsupported sample rate for kAudioStreamPropertyPhysicalFormat");
 			
 			//	If we made it this far, the requested format is something we support, so make sure the sample rate is actually different
 			pthread_mutex_lock(&gPlugIn_StateMutex);
@@ -3331,7 +3335,7 @@ Done:
 
 #pragma mark Control Property Operations
 
-static Boolean	SalamSink_HasControlProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
+static Boolean	SalamAudioRouter_HasControlProperty(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress)
 {
 	//	This method returns whether or not the given object has the given property.
 	
@@ -3341,12 +3345,12 @@ static Boolean	SalamSink_HasControlProperty(AudioServerPlugInDriverRef inDriver,
 	Boolean theAnswer = false;
 	
 	//	check the arguments
-	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamSink_HasControlProperty: bad driver reference");
-	FailIf(inAddress == NULL, Done, "SalamSink_HasControlProperty: no address");
+	FailIf(inDriver != gAudioServerPlugInDriverRef, Done, "SalamAudioRouter_HasControlProperty: bad driver reference");
+	FailIf(inAddress == NULL, Done, "SalamAudioRouter_HasControlProperty: no address");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetControlPropertyData() method.
+	//	property in the SalamAudioRouter_GetControlPropertyData() method.
 	switch(inObjectID)
 	{
 		case kObjectID_Volume_Input_Master:
@@ -3422,7 +3426,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_IsControlPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
+static OSStatus	SalamAudioRouter_IsControlPropertySettable(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, Boolean* outIsSettable)
 {
 	//	This method returns whether or not the given property on the object can have its value
 	//	changed.
@@ -3433,13 +3437,13 @@ static OSStatus	SalamSink_IsControlPropertySettable(AudioServerPlugInDriverRef i
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_IsControlPropertySettable: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsControlPropertySettable: no address");
-	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_IsControlPropertySettable: no place to put the return value");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_IsControlPropertySettable: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsControlPropertySettable: no address");
+	FailWithAction(outIsSettable == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_IsControlPropertySettable: no place to put the return value");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetControlPropertyData() method.
+	//	property in the SalamAudioRouter_GetControlPropertyData() method.
 	switch(inObjectID)
 	{
 		case kObjectID_Volume_Input_Master:
@@ -3544,7 +3548,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetControlPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
+static OSStatus	SalamAudioRouter_GetControlPropertyDataSize(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32* outDataSize)
 {
 	//	This method returns the byte size of the property's data.
 	
@@ -3554,13 +3558,13 @@ static OSStatus	SalamSink_GetControlPropertyDataSize(AudioServerPlugInDriverRef 
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetControlPropertyDataSize: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetControlPropertyDataSize: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetControlPropertyDataSize: no place to put the return value");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetControlPropertyDataSize: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetControlPropertyDataSize: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetControlPropertyDataSize: no place to put the return value");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetControlPropertyData() method.
+	//	property in the SalamAudioRouter_GetControlPropertyData() method.
 	switch(inObjectID)
 	{
 		case kObjectID_Volume_Input_Master:
@@ -3738,7 +3742,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
+static OSStatus	SalamAudioRouter_GetControlPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, UInt32* outDataSize, void* outData)
 {
 	#pragma unused(inClientProcessID, inQualifierData, inQualifierDataSize)
 	
@@ -3748,10 +3752,10 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
     UInt32 theItemIndex;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetControlPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetControlPropertyData: no address");
-	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetControlPropertyData: no place to put the return value size");
-	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetControlPropertyData: no place to put the return value");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetControlPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetControlPropertyData: no address");
+	FailWithAction(outDataSize == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetControlPropertyData: no place to put the return value size");
+	FailWithAction(outData == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetControlPropertyData: no place to put the return value");
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required.
@@ -3766,21 +3770,21 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 			{
 				case kAudioObjectPropertyBaseClass:
 					//	The base class for kAudioVolumeControlClassID is kAudioLevelControlClassID
-					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the volume control");
+					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the volume control");
 					*((AudioClassID*)outData) = kAudioLevelControlClassID;
 					*outDataSize = sizeof(AudioClassID);
 					break;
 					
 				case kAudioObjectPropertyClass:
 					//	Volume controls are of the class, kAudioVolumeControlClassID
-					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the volume control");
+					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the volume control");
 					*((AudioClassID*)outData) = kAudioVolumeControlClassID;
 					*outDataSize = sizeof(AudioClassID);
 					break;
 					
 				case kAudioObjectPropertyOwner:
 					//	The control's owner is the device object
-					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the volume control");
+					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the volume control");
 					*((AudioObjectID*)outData) = kObjectID_Device;
 					*outDataSize = sizeof(AudioObjectID);
 					break;
@@ -3792,14 +3796,14 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 
 				case kAudioControlPropertyScope:
 					//	This property returns the scope that the control is attached to.
-					FailWithAction(inDataSize < sizeof(AudioObjectPropertyScope), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyScope for the volume control");
+					FailWithAction(inDataSize < sizeof(AudioObjectPropertyScope), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyScope for the volume control");
 					*((AudioObjectPropertyScope*)outData) = (inObjectID == kObjectID_Volume_Input_Master) ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput;
 					*outDataSize = sizeof(AudioObjectPropertyScope);
 					break;
 
 				case kAudioControlPropertyElement:
 					//	This property returns the element that the control is attached to.
-					FailWithAction(inDataSize < sizeof(AudioObjectPropertyElement), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyElement for the volume control");
+					FailWithAction(inDataSize < sizeof(AudioObjectPropertyElement), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyElement for the volume control");
 					*((AudioObjectPropertyElement*)outData) = kAudioObjectPropertyElementMain;
 					*outDataSize = sizeof(AudioObjectPropertyElement);
 					break;
@@ -3807,7 +3811,7 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 				case kAudioLevelControlPropertyScalarValue:
 					//	This returns the value of the control in the normalized range of 0 to 1.
 					//	Note that we need to take the state lock to examine the value.
-					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyScalarValue for the volume control");
+					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyScalarValue for the volume control");
 					pthread_mutex_lock(&gPlugIn_StateMutex);
 					*((Float32*)outData) = volume_to_scalar(gVolume_Master_Value);
 					pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -3817,7 +3821,7 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 				case kAudioLevelControlPropertyDecibelValue:
 					//	This returns the dB value of the control.
 					//	Note that we need to take the state lock to examine the value.
-					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyDecibelValue for the volume control");
+					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyDecibelValue for the volume control");
 					pthread_mutex_lock(&gPlugIn_StateMutex);
 					*((Float32*)outData) = gVolume_Master_Value;
 					pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -3829,7 +3833,7 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 
 				case kAudioLevelControlPropertyDecibelRange:
 					//	This returns the dB range of the control.
-					FailWithAction(inDataSize < sizeof(AudioValueRange), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyDecibelRange for the volume control");
+					FailWithAction(inDataSize < sizeof(AudioValueRange), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyDecibelRange for the volume control");
 					((AudioValueRange*)outData)->mMinimum = kVolume_MinDB;
 					((AudioValueRange*)outData)->mMaximum = kVolume_MaxDB;
 					*outDataSize = sizeof(AudioValueRange);
@@ -3837,7 +3841,7 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 
 				case kAudioLevelControlPropertyConvertScalarToDecibels:
 					//	This takes the scalar value in outData and converts it to dB.
-					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyDecibelValue for the volume control");
+					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyDecibelValue for the volume control");
 					
 					//	clamp the value to be between 0 and 1
 					if(*((Float32*)outData) < 0.0)
@@ -3860,7 +3864,7 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 
 				case kAudioLevelControlPropertyConvertDecibelsToScalar:
 					//	This takes the dB value in outData and converts it to scalar.
-					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyDecibelValue for the volume control");
+					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioLevelControlPropertyDecibelValue for the volume control");
 					
 					//	clamp the value to be between kVolume_MinDB and kVolume_MaxDB
 					if(*((Float32*)outData) < kVolume_MinDB)
@@ -3894,21 +3898,21 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 			{
 				case kAudioObjectPropertyBaseClass:
 					//	The base class for kAudioMuteControlClassID is kAudioBooleanControlClassID
-					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the mute control");
+					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the mute control");
 					*((AudioClassID*)outData) = kAudioBooleanControlClassID;
 					*outDataSize = sizeof(AudioClassID);
 					break;
 					
 				case kAudioObjectPropertyClass:
 					//	Mute controls are of the class, kAudioMuteControlClassID
-					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the mute control");
+					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the mute control");
 					*((AudioClassID*)outData) = kAudioMuteControlClassID;
 					*outDataSize = sizeof(AudioClassID);
 					break;
 					
 				case kAudioObjectPropertyOwner:
 					//	The control's owner is the device object
-					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the mute control");
+					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the mute control");
 					*((AudioObjectID*)outData) = kObjectID_Device;
 					*outDataSize = sizeof(AudioObjectID);
 					break;
@@ -3920,14 +3924,14 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 
 				case kAudioControlPropertyScope:
 					//	This property returns the scope that the control is attached to.
-					FailWithAction(inDataSize < sizeof(AudioObjectPropertyScope), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyScope for the mute control");
+					FailWithAction(inDataSize < sizeof(AudioObjectPropertyScope), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyScope for the mute control");
 					*((AudioObjectPropertyScope*)outData) = (inObjectID == kObjectID_Mute_Input_Master) ? kAudioObjectPropertyScopeInput : kAudioObjectPropertyScopeOutput;
 					*outDataSize = sizeof(AudioObjectPropertyScope);
 					break;
 
 				case kAudioControlPropertyElement:
 					//	This property returns the element that the control is attached to.
-					FailWithAction(inDataSize < sizeof(AudioObjectPropertyElement), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyElement for the mute control");
+					FailWithAction(inDataSize < sizeof(AudioObjectPropertyElement), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyElement for the mute control");
 					*((AudioObjectPropertyElement*)outData) = kAudioObjectPropertyElementMain;
 					*outDataSize = sizeof(AudioObjectPropertyElement);
 					break;
@@ -3936,7 +3940,7 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 					//	This returns the value of the mute control where 0 means that mute is off
 					//	and audio can be heard and 1 means that mute is on and audio cannot be heard.
 					//	Note that we need to take the state lock to examine this value.
-					FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioBooleanControlPropertyValue for the mute control");
+					FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioBooleanControlPropertyValue for the mute control");
 					pthread_mutex_lock(&gPlugIn_StateMutex);
 					*((UInt32*)outData) = gMute_Master_Value ? 1 : 0;
 					pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -3954,21 +3958,21 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 			{
 				case kAudioObjectPropertyBaseClass:
 					//    The base class for kAudioMuteControlClassID is kAudioBooleanControlClassID
-					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the pitch control");
+					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the pitch control");
 					*((AudioClassID*)outData) = kAudioStereoPanControlClassID;
 					*outDataSize = sizeof(AudioClassID);
 					break;
 
 				case kAudioObjectPropertyClass:
 					//    Level controls are of the class, kAudioLevelControlClassID
-					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the pitch control");
+					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the pitch control");
 					*((AudioClassID*)outData) = kAudioStereoPanControlClassID;
 					*outDataSize = sizeof(AudioClassID);
 					break;
 
 				case kAudioObjectPropertyOwner:
 					//    The control's owner is the device object
-					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the pitch control");
+					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the pitch control");
 					*((AudioObjectID*)outData) = kObjectID_Device;
 					*outDataSize = sizeof(AudioObjectID);
 					break;
@@ -3980,14 +3984,14 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 
 				case kAudioControlPropertyScope:
 					//    This property returns the scope that the control is attached to.
-					FailWithAction(inDataSize < sizeof(AudioObjectPropertyScope), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyScope for the pitch control");
+					FailWithAction(inDataSize < sizeof(AudioObjectPropertyScope), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyScope for the pitch control");
 					*((AudioObjectPropertyScope*)outData) = kAudioObjectPropertyScopeOutput;
 					*outDataSize = sizeof(AudioObjectPropertyScope);
 					break;
 
 				case kAudioControlPropertyElement:
 					//    This property returns the element that the control is attached to.
-					FailWithAction(inDataSize < sizeof(AudioObjectPropertyElement), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyElement for the pitch control");
+					FailWithAction(inDataSize < sizeof(AudioObjectPropertyElement), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyElement for the pitch control");
 					*((AudioObjectPropertyElement*)outData) = kAudioObjectPropertyElementMain;
 					*outDataSize = sizeof(AudioObjectPropertyElement);
 					break;
@@ -3995,7 +3999,7 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 				case kAudioStereoPanControlPropertyValue:
 					//    This returns the value of the pitch control.
 					//    Note that we need to take the state lock to examine this value.
-					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioLevelControlScalarValue for the pitch control");
+					FailWithAction(inDataSize < sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioLevelControlScalarValue for the pitch control");
 					pthread_mutex_lock(&gPlugIn_StateMutex);
 					*((Float32*)outData) = (inObjectID == kObjectID_Pitch_Adjust) ? gPitch_Adjust : 0.5;
 					pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -4012,21 +4016,21 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 			{
 				case kAudioObjectPropertyBaseClass:
 					//    The base class for kAudioDataSourceControlClassID is kAudioSelectorControlClassID
-					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the data source control");
+					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyBaseClass for the data source control");
 					*((AudioClassID*)outData) = kAudioSelectorControlClassID;
 					*outDataSize = sizeof(AudioClassID);
 					break;
 					
 				case kAudioObjectPropertyClass:
 					//    Data Source controls are of the class, kAudioDataSourceControlClassID
-					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the data source control");
+					FailWithAction(inDataSize < sizeof(AudioClassID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyClass for the data source control");
 					*((AudioClassID*)outData) = kAudioClockSourceControlClassID;
 					*outDataSize = sizeof(AudioClassID);
 					break;
 					
 				case kAudioObjectPropertyOwner:
 					//    The control's owner is the device object
-					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the data source control");
+					FailWithAction(inDataSize < sizeof(AudioObjectID), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioObjectPropertyOwner for the data source control");
 					*((AudioObjectID*)outData) = kObjectID_Device;
 					*outDataSize = sizeof(AudioObjectID);
 					break;
@@ -4038,14 +4042,14 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 					
 				case kAudioControlPropertyScope:
 					//    This property returns the scope that the control is attached to.
-					FailWithAction(inDataSize < sizeof(AudioObjectPropertyScope), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyScope for the data source control");
+					FailWithAction(inDataSize < sizeof(AudioObjectPropertyScope), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyScope for the data source control");
 					*((AudioObjectPropertyScope*)outData) = kAudioObjectPropertyScopeGlobal;
 					*outDataSize = sizeof(AudioObjectPropertyScope);
 					break;
 					
 				case kAudioControlPropertyElement:
 					//    This property returns the element that the control is attached to.
-					FailWithAction(inDataSize < sizeof(AudioObjectPropertyElement), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyElement for the data source control");
+					FailWithAction(inDataSize < sizeof(AudioObjectPropertyElement), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioControlPropertyElement for the data source control");
 					*((AudioObjectPropertyElement*)outData) = kAudioObjectPropertyElementMain;
 					*outDataSize = sizeof(AudioObjectPropertyElement);
 					break;
@@ -4053,7 +4057,7 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 				case kAudioSelectorControlPropertyCurrentItem:
 					//    This returns the value of the data source selector.
 					//    Note that we need to take the state lock to examine this value.
-					FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioSelectorControlPropertyCurrentItem for the data source control");
+					FailWithAction(inDataSize < sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioSelectorControlPropertyCurrentItem for the data source control");
 					pthread_mutex_lock(&gPlugIn_StateMutex);
 					*((UInt32*)outData) = gClockSource_Value;
 					pthread_mutex_unlock(&gPlugIn_StateMutex);
@@ -4087,9 +4091,9 @@ static OSStatus	SalamSink_GetControlPropertyData(AudioServerPlugInDriverRef inDr
 
 				case kAudioSelectorControlPropertyItemName:
 					//    This returns the user-readable name for the selector item in the qualifier
-					FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: not enough space for the return value of kAudioSelectorControlPropertyItemName for the clock source control");
-					FailWithAction(inQualifierDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_GetControlPropertyData: wrong size for the qualifier of kAudioSelectorControlPropertyItemName for the clock source control");
-					FailWithAction(*((const UInt32*)inQualifierData) >= kClockSource_NumberItems, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_GetControlPropertyData: the item in the qualifier is not valid for kAudioSelectorControlPropertyItemName for the data source control");
+					FailWithAction(inDataSize < sizeof(CFStringRef), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: not enough space for the return value of kAudioSelectorControlPropertyItemName for the clock source control");
+					FailWithAction(inQualifierDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_GetControlPropertyData: wrong size for the qualifier of kAudioSelectorControlPropertyItemName for the clock source control");
+					FailWithAction(*((const UInt32*)inQualifierData) >= kClockSource_NumberItems, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_GetControlPropertyData: the item in the qualifier is not valid for kAudioSelectorControlPropertyItemName for the data source control");
 					if (*(UInt32*)inQualifierData == 0) {
 						*(CFStringRef*)outData = CFSTR(kClockSource_InternalFixed);
 					}
@@ -4117,7 +4121,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_SetControlPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
+static OSStatus	SalamAudioRouter_SetControlPropertyData(AudioServerPlugInDriverRef inDriver, AudioObjectID inObjectID, pid_t inClientProcessID, const AudioObjectPropertyAddress* inAddress, UInt32 inQualifierDataSize, const void* inQualifierData, UInt32 inDataSize, const void* inData, UInt32* outNumberPropertiesChanged, AudioObjectPropertyAddress outChangedAddresses[2])
 {
 	#pragma unused(inClientProcessID, inQualifierDataSize, inQualifierData)
 	
@@ -4128,17 +4132,17 @@ static OSStatus	SalamSink_SetControlPropertyData(AudioServerPlugInDriverRef inDr
     UInt32 theNewSource;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_SetControlPropertyData: bad driver reference");
-	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetControlPropertyData: no address");
-	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetControlPropertyData: no place to return the number of properties that changed");
-	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_SetControlPropertyData: no place to return the properties that changed");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_SetControlPropertyData: bad driver reference");
+	FailWithAction(inAddress == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetControlPropertyData: no address");
+	FailWithAction(outNumberPropertiesChanged == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetControlPropertyData: no place to return the number of properties that changed");
+	FailWithAction(outChangedAddresses == NULL, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_SetControlPropertyData: no place to return the properties that changed");
 	
 	//	initialize the returned number of changed properties
 	*outNumberPropertiesChanged = 0;
 	
 	//	Note that for each object, this driver implements all the required properties plus a few
 	//	extras that are useful but not required. There is more detailed commentary about each
-	//	property in the SalamSink_GetControlPropertyData() method.
+	//	property in the SalamAudioRouter_GetControlPropertyData() method.
 	switch(inObjectID)
 	{
 		case kObjectID_Volume_Input_Master:
@@ -4148,7 +4152,7 @@ static OSStatus	SalamSink_SetControlPropertyData(AudioServerPlugInDriverRef inDr
 				case kAudioLevelControlPropertyScalarValue:
 					//	For the scalar volume, we clamp the new value to [0, 1]. Note that if this
 					//	value changes, it implies that the dB value changed too.
-					FailWithAction(inDataSize != sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetControlPropertyData: wrong size for the data for kAudioLevelControlPropertyScalarValue");
+					FailWithAction(inDataSize != sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetControlPropertyData: wrong size for the data for kAudioLevelControlPropertyScalarValue");
 					theNewVolume = volume_from_scalar(*((const Float32*)inData));
 					if(theNewVolume < 0.0)
 					{
@@ -4177,7 +4181,7 @@ static OSStatus	SalamSink_SetControlPropertyData(AudioServerPlugInDriverRef inDr
 					//	For the dB value, we first convert it to a scalar value since that is how
 					//	the value is tracked. Note that if this value changes, it implies that the
 					//	scalar value changes as well.
-					FailWithAction(inDataSize != sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetControlPropertyData: wrong size for the data for kAudioLevelControlPropertyScalarValue");
+					FailWithAction(inDataSize != sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetControlPropertyData: wrong size for the data for kAudioLevelControlPropertyScalarValue");
 					theNewVolume = *((const Float32*)inData);
 					if(theNewVolume < kVolume_MinDB)
 					{
@@ -4214,7 +4218,7 @@ static OSStatus	SalamSink_SetControlPropertyData(AudioServerPlugInDriverRef inDr
 			switch(inAddress->mSelector)
 			{
 				case kAudioBooleanControlPropertyValue:
-					FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetControlPropertyData: wrong size for the data for kAudioBooleanControlPropertyValue");
+					FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetControlPropertyData: wrong size for the data for kAudioBooleanControlPropertyValue");
 					pthread_mutex_lock(&gPlugIn_StateMutex);
                     if(gMute_Master_Value != (*((const UInt32*)inData) != 0))
                     {
@@ -4238,7 +4242,7 @@ static OSStatus	SalamSink_SetControlPropertyData(AudioServerPlugInDriverRef inDr
 			{
 				case kAudioStereoPanControlPropertyValue:
 					//    For the scalar pitch, we clamp the new value to [0, 1].
-					FailWithAction(inDataSize != sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetControlPropertyData: wrong size for the data for kAudioLevelControlPropertyScalarValue");
+					FailWithAction(inDataSize != sizeof(Float32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetControlPropertyData: wrong size for the data for kAudioLevelControlPropertyScalarValue");
 					theNewPitch = *((const Float32*)inData);
 					if(theNewPitch < 0.0)
 					{
@@ -4272,7 +4276,7 @@ static OSStatus	SalamSink_SetControlPropertyData(AudioServerPlugInDriverRef inDr
 			switch(inAddress->mSelector)
 			{
 				case kAudioSelectorControlPropertyCurrentItem:
-					FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamSink_SetControlPropertyData: wrong size for the data for kAudioSelectorControlPropertyCurrentItem");
+					FailWithAction(inDataSize != sizeof(UInt32), theAnswer = kAudioHardwareBadPropertySizeError, Done, "SalamAudioRouter_SetControlPropertyData: wrong size for the data for kAudioSelectorControlPropertyCurrentItem");
 					theNewSource = *((const UInt32*)inData);
 					if(theNewSource >= kClockSource_NumberItems)
 					{
@@ -4314,7 +4318,7 @@ Done:
 
 #pragma mark IO Operations
 
-static OSStatus	SalamSink_StartIO(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID)
+static OSStatus	SalamAudioRouter_StartIO(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID)
 {
 	//	This call tells the device that IO is starting for the given client. When this routine
 	//	returns, the device's clock is running and it is ready to have data read/written. It is
@@ -4322,7 +4326,7 @@ static OSStatus	SalamSink_StartIO(AudioServerPlugInDriverRef inDriver, AudioObje
 	//	So, work only needs to be done when the first client starts. All subsequent starts simply
 	//	increment the counter.
     
-    DebugMsg("SalamSink_StartIO");
+    DebugMsg("SalamAudioRouter_StartIO");
 	
 	#pragma unused(inClientID, inDeviceObjectID)
 	
@@ -4330,10 +4334,10 @@ static OSStatus	SalamSink_StartIO(AudioServerPlugInDriverRef inDriver, AudioObje
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_StartIO: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_StartIO: bad device ID");
-    FailWithAction(inDeviceObjectID == kObjectID_Device && gDevice_IOIsRunning == UINT64_MAX, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_StartIO: overflow error.");
-    FailWithAction(inDeviceObjectID == kObjectID_Device2 && gDevice2_IOIsRunning == UINT64_MAX, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_StartIO: overflow error.");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_StartIO: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_StartIO: bad device ID");
+    FailWithAction(inDeviceObjectID == kObjectID_Device && gDevice_IOIsRunning == UINT64_MAX, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_StartIO: overflow error.");
+    FailWithAction(inDeviceObjectID == kObjectID_Device2 && gDevice2_IOIsRunning == UINT64_MAX, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_StartIO: overflow error.");
 
 	//	we need to hold the state lock
 	pthread_mutex_lock(&gPlugIn_StateMutex);
@@ -4360,7 +4364,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_StopIO(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID)
+static OSStatus	SalamAudioRouter_StopIO(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID)
 {
 	//	This call tells the device that the client has stopped IO. The driver can stop the hardware
 	//	once all clients have stopped.
@@ -4371,10 +4375,10 @@ static OSStatus	SalamSink_StopIO(AudioServerPlugInDriverRef inDriver, AudioObjec
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_StopIO: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_StopIO: bad device ID");
-    FailWithAction(inDeviceObjectID == kObjectID_Device && gDevice_IOIsRunning == 0, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_StartIO: underflow error.");
-    FailWithAction(inDeviceObjectID == kObjectID_Device2 && gDevice2_IOIsRunning == 0, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamSink_StartIO: underflow error.");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_StopIO: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_StopIO: bad device ID");
+    FailWithAction(inDeviceObjectID == kObjectID_Device && gDevice_IOIsRunning == 0, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_StartIO: underflow error.");
+    FailWithAction(inDeviceObjectID == kObjectID_Device2 && gDevice2_IOIsRunning == 0, theAnswer = kAudioHardwareIllegalOperationError, Done, "SalamAudioRouter_StartIO: underflow error.");
 
 	//	we need to hold the state lock
 	pthread_mutex_lock(&gPlugIn_StateMutex);
@@ -4397,7 +4401,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_GetZeroTimeStamp(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, Float64* outSampleTime, UInt64* outHostTime, UInt64* outSeed)
+static OSStatus	SalamAudioRouter_GetZeroTimeStamp(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, Float64* outSampleTime, UInt64* outHostTime, UInt64* outSeed)
 {
 	//	This method returns the current zero time stamp for the device. The HAL models the timing of
 	//	a device as a series of time stamps that relate the sample time to a host time. The zero
@@ -4419,8 +4423,8 @@ static OSStatus	SalamSink_GetZeroTimeStamp(AudioServerPlugInDriverRef inDriver, 
 	UInt64 theNextHostTime;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetZeroTimeStamp: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_GetZeroTimeStamp: bad device ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetZeroTimeStamp: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_GetZeroTimeStamp: bad device ID");
 
 	//	we need to hold the locks
 	pthread_mutex_lock(&gDevice_IOMutex);
@@ -4462,7 +4466,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_WillDoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, Boolean* outWillDo, Boolean* outWillDoInPlace)
+static OSStatus	SalamAudioRouter_WillDoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, Boolean* outWillDo, Boolean* outWillDoInPlace)
 {
 	//	This method returns whether or not the device will do a given IO operation. For this device,
 	//	we only support reading input data and writing output data.
@@ -4473,8 +4477,8 @@ static OSStatus	SalamSink_WillDoIOOperation(AudioServerPlugInDriverRef inDriver,
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_WillDoIOOperation: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_WillDoIOOperation: bad device ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_WillDoIOOperation: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_WillDoIOOperation: bad device ID");
 
 	//	figure out if we support the operation
 	bool willDo = false;
@@ -4507,7 +4511,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_BeginIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo)
+static OSStatus	SalamAudioRouter_BeginIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo)
 {
 	//	This is called at the beginning of an IO operation. This device doesn't do anything, so just
 	//	check the arguments and return.
@@ -4518,14 +4522,14 @@ static OSStatus	SalamSink_BeginIOOperation(AudioServerPlugInDriverRef inDriver, 
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_BeginIOOperation: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_BeginIOOperation: bad device ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_BeginIOOperation: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_BeginIOOperation: bad device ID");
 
 Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_DoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, AudioObjectID inStreamObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo, void* ioMainBuffer, void* ioSecondaryBuffer)
+static OSStatus	SalamAudioRouter_DoIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, AudioObjectID inStreamObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo, void* ioMainBuffer, void* ioSecondaryBuffer)
 {
 	//	This is called to actually perform a given operation. 
 	
@@ -4535,9 +4539,9 @@ static OSStatus	SalamSink_DoIOOperation(AudioServerPlugInDriverRef inDriver, Aud
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_DoIOOperation: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_DoIOOperation: bad device ID");
-	FailWithAction((inStreamObjectID != kObjectID_Stream_Input) && (inStreamObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_DoIOOperation: bad stream ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_DoIOOperation: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_DoIOOperation: bad device ID");
+	FailWithAction((inStreamObjectID != kObjectID_Stream_Input) && (inStreamObjectID != kObjectID_Stream_Output), theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_DoIOOperation: bad stream ID");
 
     // Calculate the ring buffer offsets and splits.
     UInt64 mSampleTime = inOperationID == kAudioServerPlugInIOOperationReadInput ? inIOCycleInfo->mInputTime.mSampleTime : inIOCycleInfo->mOutputTime.mSampleTime;
@@ -4558,7 +4562,7 @@ static OSStatus	SalamSink_DoIOOperation(AudioServerPlugInDriverRef inDriver, Aud
     static Float64 lastOutputSampleTime = 0;
     static Boolean isBufferClear = true;
     
-    // From SalamSink to Application
+    // From SalamAudioRouter to Application
     if(inOperationID == kAudioServerPlugInIOOperationReadInput)
     {
         // If mute is one let's just fill the buffer with zeros or if there's no apps outputting audio
@@ -4589,14 +4593,14 @@ static OSStatus	SalamSink_DoIOOperation(AudioServerPlugInDriverRef inDriver, Aud
         }
     }
     
-    // From Application to SalamSink
+    // From Application to SalamAudioRouter
     if(inOperationID == kAudioServerPlugInIOOperationWriteMix)
     {
         
         // Overload error.
         if (inIOCycleInfo->mCurrentTime.mSampleTime > inIOCycleInfo->mOutputTime.mSampleTime + inIOBufferFrameSize + kLatency_Frame_Size)
         {
-            DebugMsg("SalamSink overload error. kAudioServerPlugInIOOperationWriteMix was unable to complete operation before the deadline. Try increasing the buffer frame size.");
+            DebugMsg("SalamAudioRouter overload error. kAudioServerPlugInIOOperationWriteMix was unable to complete operation before the deadline. Try increasing the buffer frame size.");
             return kAudioHardwareUnspecifiedError;
         }
         // TODO: Mix into the buffers but we will need to clear the buffers at some point.
@@ -4615,7 +4619,7 @@ Done:
 	return theAnswer;
 }
 
-static OSStatus	SalamSink_EndIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo)
+static OSStatus	SalamAudioRouter_EndIOOperation(AudioServerPlugInDriverRef inDriver, AudioObjectID inDeviceObjectID, UInt32 inClientID, UInt32 inOperationID, UInt32 inIOBufferFrameSize, const AudioServerPlugInIOCycleInfo* inIOCycleInfo)
 {
 	//	This is called at the end of an IO operation. This device doesn't do anything, so just check
 	//	the arguments and return.
@@ -4626,8 +4630,8 @@ static OSStatus	SalamSink_EndIOOperation(AudioServerPlugInDriverRef inDriver, Au
 	OSStatus theAnswer = 0;
 	
 	//	check the arguments
-	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_EndIOOperation: bad driver reference");
-	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamSink_EndIOOperation: bad device ID");
+	FailWithAction(inDriver != gAudioServerPlugInDriverRef, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_EndIOOperation: bad driver reference");
+	FailWithAction(inDeviceObjectID != kObjectID_Device && inDeviceObjectID != kObjectID_Device2, theAnswer = kAudioHardwareBadObjectError, Done, "SalamAudioRouter_EndIOOperation: bad device ID");
 
 Done:
 	return theAnswer;

@@ -1,4 +1,4 @@
-#  SalamSink Changelog
+#  Salam Audio Router Changelog
 
 All notable changes to this project will be documented in this file.
 
@@ -6,10 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/en/1.1.0/)
 and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.html).
 
 ## [1.0.0] - 2026-12-03
-- First SalamSink release by Ordinexis Sdn Bhd, based on BlackHole 0.7.1 (Existential Audio Inc., GPL-3.0).
-- Renamed the driver, devices, bundle identifiers (com.ordinexis.SalamSink*), plug-in factory UUID, manufacturer,
-  installer and uninstaller to SalamSink so it can be installed alongside BlackHole without conflict.
-- New SalamSink icon; removed BlackHole artwork, funding and sponsorship links.
+- First Salam Audio Router release by Ordinexis Sdn Bhd, based on BlackHole 0.7.1 (Existential Audio Inc., GPL-3.0).
+- Renamed the product to Salam Audio Router: device name "Salam Audio Router", driver SalamAudioRouter2ch, bundle identifiers (com.ordinexis.SalamAudioRouter*), plug-in factory UUID, manufacturer,
+  installer and uninstaller to Salam Audio Router so it can be installed alongside BlackHole without conflict.
+- New Salam Audio Router icon; removed BlackHole artwork, funding and sponsorship links.
 - Documentation for use with SalamAI Online Meetings.
 
 ## Upstream BlackHole history (Existential Audio Inc.)

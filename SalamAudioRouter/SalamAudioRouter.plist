@@ -25,7 +25,7 @@
 	<key>CFPlugInFactories</key>
 	<dict>
 		<key>f399a931-811d-4804-b601-eb8a2cbf2514</key>
-		<string>SalamSink_Create</string>
+		<string>SalamAudioRouter_Create</string>
 	</dict>
 	<key>CFPlugInTypes</key>
 	<dict>

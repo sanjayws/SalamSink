@@ -10,12 +10,12 @@
 		3D083818284A7F1200C69403 /* VERSION in Resources */ = {isa = PBXBuildFile; fileRef = 3D89662F2849BF1A002AB3F0 /* VERSION */; };
 		3D083819284A7F1500C69403 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = 2DA8FA1515FEAAB000F04B50 /* README.md */; };
 		3D88D48F285BBA5800629399 /* main.c in Sources */ = {isa = PBXBuildFile; fileRef = 3D88D48E285BBA5800629399 /* main.c */; };
-		3D89663F2849C318002AB3F0 /* SalamSink.c in Sources */ = {isa = PBXBuildFile; fileRef = 2D616EF215B8C82500D598BD /* SalamSink.c */; };
+		3D89663F2849C318002AB3F0 /* SalamAudioRouter.c in Sources */ = {isa = PBXBuildFile; fileRef = 2D616EF215B8C82500D598BD /* SalamAudioRouter.c */; };
 		3D8966412849C318002AB3F0 /* Accelerate.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3D6C8E45275E92B40030C104 /* Accelerate.framework */; };
 		3D8966422849C318002AB3F0 /* CoreAudio.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2D7477EC157823CF00412279 /* CoreAudio.framework */; };
 		3D8966432849C318002AB3F0 /* CoreFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2D7477AC1578168D00412279 /* CoreFoundation.framework */; };
 		3D8966462849C318002AB3F0 /* LICENSE in Resources */ = {isa = PBXBuildFile; fileRef = 03FDCADB233FAE0500101681 /* LICENSE */; };
-		3D8966472849C318002AB3F0 /* SalamSink.icns in Resources */ = {isa = PBXBuildFile; fileRef = 03FDCAD9233F235500101681 /* SalamSink.icns */; };
+		3D8966472849C318002AB3F0 /* SalamAudioRouter.icns in Resources */ = {isa = PBXBuildFile; fileRef = 03FDCAD9233F235500101681 /* SalamAudioRouter.icns */; };
 		3D8966482849C318002AB3F0 /* CHANGELOG.md in Resources */ = {isa = PBXBuildFile; fileRef = 039FF2572341B6E800400D7A /* CHANGELOG.md */; };
 /* End PBXBuildFile section */
 
@@ -33,9 +33,9 @@
 
 /* Begin PBXFileReference section */
 		039FF2572341B6E800400D7A /* CHANGELOG.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
-		03FDCAD9233F235500101681 /* SalamSink.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = SalamSink.icns; sourceTree = "<group>"; };
+		03FDCAD9233F235500101681 /* SalamAudioRouter.icns */ = {isa = PBXFileReference; lastKnownFileType = image.icns; path = SalamAudioRouter.icns; sourceTree = "<group>"; };
 		03FDCADB233FAE0500101681 /* LICENSE */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
-		2D616EF215B8C82500D598BD /* SalamSink.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = SalamSink.c; sourceTree = "<group>"; };
+		2D616EF215B8C82500D598BD /* SalamAudioRouter.c */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.c; path = SalamAudioRouter.c; sourceTree = "<group>"; };
 		2D7477AC1578168D00412279 /* CoreFoundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreFoundation.framework; path = System/Library/Frameworks/CoreFoundation.framework; sourceTree = SDKROOT; };
 		2D7477EC157823CF00412279 /* CoreAudio.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreAudio.framework; path = System/Library/Frameworks/CoreAudio.framework; sourceTree = SDKROOT; };
 		2DA8FA1515FEAAB000F04B50 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -44,13 +44,13 @@
 		3D083806284A7BB000C69403 /* conclusion.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = conclusion.html; sourceTree = "<group>"; };
 		3D083807284A7BB000C69403 /* requirements.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = requirements.xml; sourceTree = "<group>"; };
 		3D083808284A7BB000C69403 /* welcome.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = welcome.html; sourceTree = "<group>"; };
-		3D08380E284A7DE100C69403 /* SalamSink.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = SalamSink.plist; sourceTree = "<group>"; };
+		3D08380E284A7DE100C69403 /* SalamAudioRouter.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = SalamAudioRouter.plist; sourceTree = "<group>"; };
 		3D08381B284AA8EE00C69403 /* create_installer.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = create_installer.sh; sourceTree = "<group>"; };
 		3D6C8E45275E92B40030C104 /* Accelerate.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Accelerate.framework; path = System/Library/Frameworks/Accelerate.framework; sourceTree = SDKROOT; };
-		3D88D48C285BBA5800629399 /* SalamSinkTests */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = SalamSinkTests; sourceTree = BUILT_PRODUCTS_DIR; };
+		3D88D48C285BBA5800629399 /* SalamAudioRouterTests */ = {isa = PBXFileReference; explicitFileType = "compiled.mach-o.executable"; includeInIndex = 0; path = SalamAudioRouterTests; sourceTree = BUILT_PRODUCTS_DIR; };
 		3D88D48E285BBA5800629399 /* main.c */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.c; path = main.c; sourceTree = "<group>"; };
 		3D89662F2849BF1A002AB3F0 /* VERSION */ = {isa = PBXFileReference; lastKnownFileType = text; path = VERSION; sourceTree = "<group>"; };
-		3D89664D2849C318002AB3F0 /* SalamSink.driver */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SalamSink.driver; sourceTree = BUILT_PRODUCTS_DIR; };
+		3D89664D2849C318002AB3F0 /* SalamAudioRouter.driver */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SalamAudioRouter.driver; sourceTree = BUILT_PRODUCTS_DIR; };
 		3D8966882849D45F002AB3F0 /* postinstall */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = postinstall; sourceTree = "<group>"; };
 		3D8966892849D45F002AB3F0 /* preinstall */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = preinstall; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -76,14 +76,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		2D616EF015B8C82500D598BD /* SalamSink */ = {
+		2D616EF015B8C82500D598BD /* SalamAudioRouter */ = {
 			isa = PBXGroup;
 			children = (
-				3D08380E284A7DE100C69403 /* SalamSink.plist */,
-				03FDCAD9233F235500101681 /* SalamSink.icns */,
-				2D616EF215B8C82500D598BD /* SalamSink.c */,
+				3D08380E284A7DE100C69403 /* SalamAudioRouter.plist */,
+				03FDCAD9233F235500101681 /* SalamAudioRouter.icns */,
+				2D616EF215B8C82500D598BD /* SalamAudioRouter.c */,
 			);
-			path = SalamSink;
+			path = SalamAudioRouter;
 			sourceTree = "<group>";
 		};
 		2D74779B1578162B00412279 = {
@@ -94,8 +94,8 @@
 				2DA8FA1515FEAAB000F04B50 /* README.md */,
 				03FDCADB233FAE0500101681 /* LICENSE */,
 				039FF2572341B6E800400D7A /* CHANGELOG.md */,
-				2D616EF015B8C82500D598BD /* SalamSink */,
-				3D88D48D285BBA5800629399 /* SalamSinkTests */,
+				2D616EF015B8C82500D598BD /* SalamAudioRouter */,
+				3D88D48D285BBA5800629399 /* SalamAudioRouterTests */,
 				2D7477AB1578168D00412279 /* Frameworks */,
 				2D7477AA1578168D00412279 /* Products */,
 			);
@@ -104,8 +104,8 @@
 		2D7477AA1578168D00412279 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				3D89664D2849C318002AB3F0 /* SalamSink.driver */,
-				3D88D48C285BBA5800629399 /* SalamSinkTests */,
+				3D89664D2849C318002AB3F0 /* SalamAudioRouter.driver */,
+				3D88D48C285BBA5800629399 /* SalamAudioRouterTests */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -134,12 +134,12 @@
 			path = Installer;
 			sourceTree = "<group>";
 		};
-		3D88D48D285BBA5800629399 /* SalamSinkTests */ = {
+		3D88D48D285BBA5800629399 /* SalamAudioRouterTests */ = {
 			isa = PBXGroup;
 			children = (
 				3D88D48E285BBA5800629399 /* main.c */,
 			);
-			path = SalamSinkTests;
+			path = SalamAudioRouterTests;
 			sourceTree = "<group>";
 		};
 		3D8966872849D45F002AB3F0 /* scripts */ = {
@@ -154,9 +154,9 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		3D88D48B285BBA5800629399 /* SalamSinkTests */ = {
+		3D88D48B285BBA5800629399 /* SalamAudioRouterTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 3D88D493285BBA5800629399 /* Build configuration list for PBXNativeTarget "SalamSinkTests" */;
+			buildConfigurationList = 3D88D493285BBA5800629399 /* Build configuration list for PBXNativeTarget "SalamAudioRouterTests" */;
 			buildPhases = (
 				3D88D488285BBA5800629399 /* Sources */,
 				3D88D489285BBA5800629399 /* Frameworks */,
@@ -166,14 +166,14 @@
 			);
 			dependencies = (
 			);
-			name = SalamSinkTests;
-			productName = SalamSinkTests;
-			productReference = 3D88D48C285BBA5800629399 /* SalamSinkTests */;
+			name = SalamAudioRouterTests;
+			productName = SalamAudioRouterTests;
+			productReference = 3D88D48C285BBA5800629399 /* SalamAudioRouterTests */;
 			productType = "com.apple.product-type.tool";
 		};
-		3D89663D2849C318002AB3F0 /* SalamSink */ = {
+		3D89663D2849C318002AB3F0 /* SalamAudioRouter */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 3D8966492849C318002AB3F0 /* Build configuration list for PBXNativeTarget "SalamSink" */;
+			buildConfigurationList = 3D8966492849C318002AB3F0 /* Build configuration list for PBXNativeTarget "SalamAudioRouter" */;
 			buildPhases = (
 				3D89663E2849C318002AB3F0 /* Sources */,
 				3D8966402849C318002AB3F0 /* Frameworks */,
@@ -183,9 +183,9 @@
 			);
 			dependencies = (
 			);
-			name = SalamSink;
+			name = SalamAudioRouter;
 			productName = AudioNULLDriver;
-			productReference = 3D89664D2849C318002AB3F0 /* SalamSink.driver */;
+			productReference = 3D89664D2849C318002AB3F0 /* SalamAudioRouter.driver */;
 			productType = "com.apple.product-type.bundle";
 		};
 /* End PBXNativeTarget section */
@@ -198,15 +198,13 @@
 				TargetAttributes = {
 					3D88D48B285BBA5800629399 = {
 						CreatedOnToolsVersion = 13.4;
-						DevelopmentTeam = Q5C99V536K;
 						ProvisioningStyle = Automatic;
 					};
 					3D89663D2849C318002AB3F0 = {
-						DevelopmentTeam = Q5C99V536K;
 					};
 				};
 			};
-			buildConfigurationList = 2D7477A01578162B00412279 /* Build configuration list for PBXProject "SalamSink" */;
+			buildConfigurationList = 2D7477A01578162B00412279 /* Build configuration list for PBXProject "SalamAudioRouter" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -219,8 +217,8 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				3D89663D2849C318002AB3F0 /* SalamSink */,
-				3D88D48B285BBA5800629399 /* SalamSinkTests */,
+				3D89663D2849C318002AB3F0 /* SalamAudioRouter */,
+				3D88D48B285BBA5800629399 /* SalamAudioRouterTests */,
 			);
 		};
 /* End PBXProject section */
@@ -231,7 +229,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				3D8966462849C318002AB3F0 /* LICENSE in Resources */,
-				3D8966472849C318002AB3F0 /* SalamSink.icns in Resources */,
+				3D8966472849C318002AB3F0 /* SalamAudioRouter.icns in Resources */,
 				3D8966482849C318002AB3F0 /* CHANGELOG.md in Resources */,
 				3D083818284A7F1200C69403 /* VERSION in Resources */,
 				3D083819284A7F1500C69403 /* README.md in Resources */,
@@ -253,7 +251,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				3D89663F2849C318002AB3F0 /* SalamSink.c in Sources */,
+				3D89663F2849C318002AB3F0 /* SalamAudioRouter.c in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -439,7 +437,7 @@
 				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				DEVELOPMENT_TEAM = Q5C99V536K;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				ENABLE_NS_ASSERTIONS = NO;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
@@ -469,7 +467,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = Q5C99V536K;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
@@ -503,7 +501,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
 				DEBUG_INFORMATION_FORMAT = dwarf;
-				DEVELOPMENT_TEAM = Q5C99V536K;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_HARDENED_RUNTIME = YES;
 				GCC_C_LANGUAGE_STANDARD = gnu11;
 				GCC_DYNAMIC_NO_PIC = NO;
@@ -525,16 +523,16 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				DEVELOPMENT_TEAM = Q5C99V536K;
+				DEVELOPMENT_TEAM = "";
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"DEBUG=0",
 				);
-				INFOPLIST_FILE = SalamSink/SalamSink.plist;
+				INFOPLIST_FILE = SalamAudioRouter/SalamAudioRouter.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Audio/Plug-Ins/HAL";
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ordinexis.SalamSink2ch;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ordinexis.SalamAudioRouter2ch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				WRAPPER_EXTENSION = driver;
 			};
@@ -545,16 +543,16 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				DEVELOPMENT_TEAM = Q5C99V536K;
+				DEVELOPMENT_TEAM = "";
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"DEBUG=1",
 				);
-				INFOPLIST_FILE = SalamSink/SalamSink.plist;
+				INFOPLIST_FILE = SalamAudioRouter/SalamAudioRouter.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Audio/Plug-Ins/HAL";
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ordinexis.SalamSink2ch;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ordinexis.SalamAudioRouter2ch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				WRAPPER_EXTENSION = driver;
 			};
@@ -565,16 +563,16 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_OBJC_WEAK = YES;
-				DEVELOPMENT_TEAM = Q5C99V536K;
+				DEVELOPMENT_TEAM = "";
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
 					"DEBUG=1",
 				);
-				INFOPLIST_FILE = SalamSink/SalamSink.plist;
+				INFOPLIST_FILE = SalamAudioRouter/SalamAudioRouter.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Audio/Plug-Ins/HAL";
 				MACOSX_DEPLOYMENT_TARGET = 12.0;
 				MARKETING_VERSION = 1.0.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.ordinexis.SalamSink2ch;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ordinexis.SalamAudioRouter2ch;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				WRAPPER_EXTENSION = driver;
 			};
@@ -583,7 +581,7 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		2D7477A01578162B00412279 /* Build configuration list for PBXProject "SalamSink" */ = {
+		2D7477A01578162B00412279 /* Build configuration list for PBXProject "SalamAudioRouter" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				2D7477A21578162B00412279 /* Release */,
@@ -593,7 +591,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		3D88D493285BBA5800629399 /* Build configuration list for PBXNativeTarget "SalamSinkTests" */ = {
+		3D88D493285BBA5800629399 /* Build configuration list for PBXNativeTarget "SalamAudioRouterTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				3D88D490285BBA5800629399 /* Release */,
@@ -603,7 +601,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		3D8966492849C318002AB3F0 /* Build configuration list for PBXNativeTarget "SalamSink" */ = {
+		3D8966492849C318002AB3F0 /* Build configuration list for PBXNativeTarget "SalamAudioRouter" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				3D89664A2849C318002AB3F0 /* Release */,

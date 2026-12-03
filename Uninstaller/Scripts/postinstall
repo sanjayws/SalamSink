@@ -1,6 +1,6 @@
 #!/bin/bash
 
-file="/Library/Audio/Plug-Ins/HAL/SalamSink2ch.driver"
+file="/Library/Audio/Plug-Ins/HAL/SalamAudioRouter2ch.driver"
 
 if [ -d "$file" ] ; then
     sudo rm -R "$file"

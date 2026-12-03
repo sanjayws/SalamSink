@@ -28,7 +28,7 @@ body:
 - type: checkboxes
   id: salamsink-config
   attributes:
-    label: "SalamSink Build(s) Affected"
+    label: "Salam Audio Router Build(s) Affected"
     options:
       - label: "2 channel"
       - label: "other/custom build"
@@ -64,4 +64,4 @@ body:
   id: screenshots
   attributes:
     label: Screenshots
-    description: "Please include screenshots of Audio MIDI Setup (SalamSink, your Multi-Output Device, etc.) and any app configuration windows in question. You can take screen shots by pressing <kbd>Shift</kbd><kbd>Cmd</kbd><kbd>4</kbd>, then attach the screenshot image files by dragging them onto the text entry area below:"
+    description: "Please include screenshots of Audio MIDI Setup (Salam Audio Router, your Multi-Output Device, etc.) and any app configuration windows in question. You can take screen shots by pressing <kbd>Shift</kbd><kbd>Cmd</kbd><kbd>4</kbd>, then attach the screenshot image files by dragging them onto the text entry area below:"

@@ -1,70 +1,39 @@
 #!/bin/bash
-set -euo pipefail
+# Builds the Salam Audio Router uninstaller package from the repo root, using the committed hook
+# Uninstaller/Scripts/postinstall (removes /Library/Audio/Plug-Ins/HAL/SalamAudioRouter2ch.driver).
+# Same signing environment as Installer/create_installer.sh (SIGN, INSTALLER_IDENTITY, NOTARIZE,
+# DEV_TEAM_ID, NOTARIZE_PROFILE or NOTARY_APPLE_ID + NOTARY_PASSWORD).
+set -eu
 
-devTeamID="Q5C99V536K" # ⚠️ Replace this with your own developer team ID
-notarize=true # To skip notarization, set this to false
-notarizeProfile="notarize" # ⚠️ Replace this with your own notarytool keychain profile name
+sign="${SIGN:-}"
+notarize="${NOTARIZE:-$sign}"
+case "$sign" in true|false) ;; *) echo "Set SIGN=true or SIGN=false."; exit 1;; esac
+case "$notarize" in true|false) ;; *) echo "NOTARIZE must be true or false."; exit 1;; esac
+if [ "$sign" = false ] && [ "$notarize" = true ]; then echo "An unsigned build cannot be notarised."; exit 1; fi
+[ "$sign" = false ] || : "${INSTALLER_IDENTITY:?Set INSTALLER_IDENTITY}"
+if [ "$notarize" = true ]; then
+  : "${DEV_TEAM_ID:?Set DEV_TEAM_ID}"
+  if [ -n "${NOTARY_APPLE_ID:-}" ]; then : "${NOTARY_PASSWORD:?Set NOTARY_PASSWORD}"; else : "${NOTARIZE_PROFILE:?Set NOTARIZE_PROFILE}"; fi
+fi
+[ -d SalamAudioRouter.xcodeproj ] || { echo "Run from the repository root: bash Uninstaller/create_uninstaller.sh"; exit 1; }
+version="$(cat VERSION)"
+chmod 755 Uninstaller/Scripts/postinstall
 
-# Basic Validation
-if [ ! -d SalamSink.xcodeproj ]; then
-    echo "This script must be run from the SalamSink repo root folder."
-    echo "For example:"
-    echo "  cd /path/to/SalamSink"
-    echo "  ./Uninstaller/create_uninstaller.sh"
-    exit 1
+id="com.ordinexis.SalamAudioRouter2ch.Uninstaller"
+if [ "$sign" = true ]; then
+  out="Uninstaller/SalamAudioRouter2ch-Uninstaller-$version.pkg"
+  pkgbuild --nopayload --scripts Uninstaller/Scripts --sign "$INSTALLER_IDENTITY" --identifier "$id" --version "$version" "$out"
+else
+  out="Uninstaller/SalamAudioRouter2ch-Uninstaller-$version-UNSIGNED-TEST.pkg"
+  pkgbuild --nopayload --scripts Uninstaller/Scripts --identifier "$id" --version "$version" "$out"
 fi
 
-# Must match Installer/create_installer.sh (SalamSink ships 2ch only).
-for channels in 2; do
-
-	# create script
-	echo \
-	'#!/bin/bash
-
-file="/Library/Audio/Plug-Ins/HAL/SalamSink'$channels'ch.driver"
-
-if [ -d "$file" ] ; then
-    sudo rm -R "$file"
-    sudo killall coreaudiod
-fi' > Uninstaller/Scripts/postinstall
-
-	chmod 755 Uninstaller/Scripts/postinstall
-
-	# Build .pkg
-    packageName='Uninstaller/SalamSink'$channels'ch-Uninstaller.pkg'
-
-    pkgbuild --nopayload --scripts Uninstaller/Scripts --sign $devTeamID --identifier 'com.ordinexis.SalamSink'$channels'ch.Uninstaller' $packageName
-
-    # Notarize and Staple
-    if [ "$notarize" = true ]; then
-
-        # Submit the package for notarization and capture output, also displaying it simultaneously
-        output=$(xcrun notarytool submit "$packageName" --progress --wait --keychain-profile "$notarizeProfile" 2>&1 | tee /dev/tty)
-
-        # Extract the submission ID
-        submission_id=$(echo "$output" | grep -o -E 'id: [a-f0-9-]+' | awk '{print $2}' | head -n1)
-
-        if [ -z "$submission_id" ]; then
-          echo "Failed to extract submission ID. ❌"
-          exit 1
-        fi
-
-        # Check the captured output for the "status: Invalid" indicator
-        if echo "$output" | grep -q "status: Invalid"; then
-          echo "Error detected during notarization: Submission Invalid ❌"
-
-          # Fetch and display notarization logs
-          echo -e "\nFetching logs for submission ID: $submission_id"
-          xcrun notarytool log --keychain-profile "$notarizeProfile" "$submission_id"
-          exit 1
-        else
-          echo "Notarization submitted successfully ✅"
-        fi
-
-        xcrun stapler staple $packageName
-    fi
-
-done
-
-# Keep the committed 2ch hook (the loop above regenerates the same content).
-git checkout -- Uninstaller/Scripts/postinstall 2>/dev/null || true
+if [ "$notarize" = true ]; then
+  if [ -n "${NOTARY_APPLE_ID:-}" ]; then
+    xcrun notarytool submit "$out" --wait --team-id "$DEV_TEAM_ID" --apple-id "$NOTARY_APPLE_ID" --password "$NOTARY_PASSWORD"
+  else
+    xcrun notarytool submit "$out" --wait --team-id "$DEV_TEAM_ID" --keychain-profile "$NOTARIZE_PROFILE"
+  fi
+  xcrun stapler staple "$out"
+fi
+echo "Built $out"

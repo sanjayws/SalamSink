@@ -15,9 +15,9 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "3D89663D2849C318002AB3F0"
-               BuildableName = "SalamSink.driver"
-               BlueprintName = "SalamSink"
-               ReferencedContainer = "container:SalamSink.xcodeproj">
+               BuildableName = "SalamAudioRouter.driver"
+               BlueprintName = "SalamAudioRouter"
+               ReferencedContainer = "container:SalamAudioRouter.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
       </BuildActionEntries>
@@ -51,9 +51,9 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "3D89663D2849C318002AB3F0"
-            BuildableName = "SalamSink.driver"
-            BlueprintName = "SalamSink"
-            ReferencedContainer = "container:SalamSink.xcodeproj">
+            BuildableName = "SalamAudioRouter.driver"
+            BlueprintName = "SalamAudioRouter"
+            ReferencedContainer = "container:SalamAudioRouter.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
    </ProfileAction>

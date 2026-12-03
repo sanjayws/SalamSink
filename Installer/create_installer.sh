@@ -2,12 +2,12 @@
 set -euo pipefail
 
 # Creates installer for different channel versions.
-# Run this script from the local BlackHole repo's root directory.
+# Run this script from the local SalamSink repo's root directory.
 # If this script is not executable from the Terminal, 
 # it may need execute permissions first by running this command:
 #   chmod +x create_installer.sh
 
-driverName="BlackHole"
+driverName="SalamSink"
 devTeamID="Q5C99V536K" # ⚠️ Replace this with your own developer team ID
 notarize=true # To skip notarization, set this to false
 notarizeProfile="notarize" # ⚠️ Replace this with your own notarytool keychain profile name
@@ -15,10 +15,10 @@ notarizeProfile="notarize" # ⚠️ Replace this with your own notarytool keycha
 ############################################################################
 
 # Basic Validation
-if [ ! -d BlackHole.xcodeproj ]; then
-    echo "This script must be run from the BlackHole repo root folder."
+if [ ! -d SalamSink.xcodeproj ]; then
+    echo "This script must be run from the SalamSink repo root folder."
     echo "For example:"
-    echo "  cd /path/to/BlackHole"
+    echo "  cd /path/to/SalamSink"
     echo "  ./Installer/create_installer.sh"
     exit 1
 fi
@@ -35,13 +35,13 @@ for channels in 2 8 16 64 128 256; do
     # Env
     ch=$channels"ch"
     driverVartiantName=$driverName$ch
-    bundleID="audio.existential.$driverVartiantName"
+    bundleID="com.ordinexis.$driverVartiantName"
     
     # Build
     xcodebuild \
-      -project BlackHole.xcodeproj \
+      -project SalamSink.xcodeproj \
       -configuration Release \
-      -target BlackHole CONFIGURATION_BUILD_DIR=build \
+      -target SalamSink CONFIGURATION_BUILD_DIR=build \
       PRODUCT_BUNDLE_IDENTIFIER=$bundleID \
       GCC_PREPROCESSOR_DEFINITIONS='$GCC_PREPROCESSOR_DEFINITIONS 
       kNumber_Of_Channels='$channels' 
@@ -50,12 +50,12 @@ for channels in 2 8 16 64 128 256; do
     
     # Generate a new UUID
     uuid=$(uuidgen)
-    awk '{sub(/e395c745-4eea-4d94-bb92-46224221047c/,"'$uuid'")}1' build/BlackHole.driver/Contents/Info.plist > Temp.plist
-    mv Temp.plist build/BlackHole.driver/Contents/Info.plist
+    awk '{sub(/f399a931-811d-4804-b601-eb8a2cbf2514/,"'$uuid'")}1' build/SalamSink.driver/Contents/Info.plist > Temp.plist
+    mv Temp.plist build/SalamSink.driver/Contents/Info.plist
     
     mkdir Installer/root
     driverBundleName=$driverVartiantName.driver
-    mv build/BlackHole.driver Installer/root/$driverBundleName
+    mv build/SalamSink.driver Installer/root/$driverBundleName
     rm -r build
     
     # Sign
@@ -83,7 +83,7 @@ for channels in 2 8 16 64 128 256; do
     
     echo "<?xml version=\"1.0\" encoding='utf-8'?>
     <installer-gui-script minSpecVersion='2'>
-        <title>$driverName: Audio Loopback Driver ($ch) $version</title>
+        <title>$driverName by Ordinexis ($ch) $version</title>
         <welcome file='welcome.html'/>
         <license file='../LICENSE'/>
         <conclusion file='conclusion.html'/>

@@ -8,9 +8,24 @@ set -euo pipefail
 #   chmod +x create_installer.sh
 
 driverName="SalamSink"
-devTeamID="Q5C99V536K" # ⚠️ Replace this with your own developer team ID
-notarize=true # To skip notarization, set this to false
-notarizeProfile="notarize" # ⚠️ Replace this with your own notarytool keychain profile name
+# Signing (Ordinexis): set these in the environment. With SIGN=false an UNSIGNED test package is built
+# (macOS will warn when opening it; never distribute it to customers).
+devTeamID="${DEV_TEAM_ID:-}"                       # Apple Developer team ID of Ordinexis Sdn Bhd
+installerIdentity="${INSTALLER_IDENTITY:-$devTeamID}" # "Developer ID Installer: Ordinexis Sdn Bhd (TEAMID)"
+appIdentity="${APP_IDENTITY:-$devTeamID}"             # "Developer ID Application: Ordinexis Sdn Bhd (TEAMID)"
+sign="${SIGN:-true}"
+notarize="${NOTARIZE:-$sign}"                      # notarise signed builds by default
+notarizeProfile="${NOTARIZE_PROFILE:-notarize}"    # notarytool keychain profile name
+if [ "$sign" = true ] && [ -z "$devTeamID" ]; then
+    echo "Set DEV_TEAM_ID (and signing identities), or SIGN=false for an unsigned test build."
+    exit 1
+fi
+
+pkgbuild_signed() { if [ "$sign" = true ]; then pkgbuild --sign "$installerIdentity" "$@"; else pkgbuild "$@"; fi; }
+productbuild_signed() { if [ "$sign" = true ]; then productbuild --sign "$installerIdentity" "$@"; else productbuild "$@"; fi; }
+# Notarisation credentials: a notarytool keychain profile (local Mac), or NOTARY_APPLE_ID +
+# NOTARY_PASSWORD (app-specific password) in CI.
+notary_auth() { if [ -n "${NOTARY_APPLE_ID:-}" ]; then echo "--apple-id $NOTARY_APPLE_ID --password $NOTARY_PASSWORD"; else echo "--keychain-profile $notarizeProfile"; fi; }
 
 ############################################################################
 
@@ -60,19 +75,19 @@ for channels in 2; do
     rm -r build
     
     # Sign
-    codesign \
-      --force \
-      --deep \
-      --options runtime \
-      --sign $devTeamID \
-      Installer/root/$driverBundleName
+    if [ "$sign" = true ]; then
+      codesign --force --deep --options runtime --timestamp --sign "$appIdentity" Installer/root/$driverBundleName
+    else
+      codesign --force --deep --sign - Installer/root/$driverBundleName   # ad-hoc (Apple Silicon needs a signature)
+    fi
     
     # Create package with pkgbuild
     chmod 755 Installer/scripts/preinstall
     chmod 755 Installer/scripts/postinstall
     
-    pkgbuild \
-      --sign $devTeamID \
+    pkgbuild_signed \
+      --identifier "$bundleID" \
+      --version "$version" \
       --root Installer/root \
       --scripts Installer/scripts \
       --install-location /Library/Audio/Plug-Ins/HAL \
@@ -107,8 +122,7 @@ for channels in 2; do
     
     # Build
     installerPkgName="$driverVartiantName-$version.pkg"
-    productbuild \
-      --sign $devTeamID \
+    productbuild_signed \
       --distribution distribution.xml \
       --resources . \
       --package-path $driverName.pkg $installerPkgName
@@ -122,7 +136,7 @@ for channels in 2; do
           --team-id $devTeamID \
           --progress \
           --wait \
-          --keychain-profile $notarizeProfile
+          $(notary_auth)
         
         xcrun stapler staple $installerPkgName
     fi

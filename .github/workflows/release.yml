@@ -1,0 +1,67 @@
+name: Build SalamSink installer
+
+# Tag vX.Y.Z → signed + notarised installer and matching source archive attached to the GitHub release.
+# Manual run → build artefact (unsigned when the signing secrets are not set).
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    env:
+      HAS_CERTS: ${{ secrets.APPLE_CERTS_P12_BASE64 != '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Import Ordinexis Developer ID certificates
+        if: env.HAS_CERTS == 'true'
+        env:
+          P12: ${{ secrets.APPLE_CERTS_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.APPLE_CERTS_P12_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/salamsink.keychain-db"; KCP="$(uuidgen)"
+          security create-keychain -p "$KCP" "$KC"
+          security set-keychain-settings -lut 3600 "$KC"
+          security unlock-keychain -p "$KCP" "$KC"
+          echo "$P12" | base64 --decode > "$RUNNER_TEMP/certs.p12"
+          security import "$RUNNER_TEMP/certs.p12" -k "$KC" -P "$P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/productbuild -T /usr/bin/pkgbuild
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCP" "$KC"
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/certs.p12"
+
+      - name: Build installer
+        env:
+          SIGN: ${{ env.HAS_CERTS }}
+          DEV_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APP_IDENTITY: ${{ secrets.APPLE_APP_IDENTITY }}
+          INSTALLER_IDENTITY: ${{ secrets.APPLE_INSTALLER_IDENTITY }}
+          NOTARY_APPLE_ID: ${{ secrets.NOTARY_APPLE_ID }}
+          NOTARY_PASSWORD: ${{ secrets.NOTARY_PASSWORD }}
+        run: |
+          bash Installer/create_installer.sh
+          v=$(cat VERSION)
+          if [ "$SIGN" != "true" ]; then mv "Installer/SalamSink2ch-$v.pkg" "Installer/SalamSink2ch-$v-UNSIGNED-TEST.pkg"; fi
+          git archive --format=tar.gz --prefix="SalamSink-$v/" -o "Installer/SalamSink-$v-source.tar.gz" HEAD
+          (cd Installer && shasum -a 256 SalamSink*.pkg SalamSink-*-source.tar.gz > SHA256SUMS.txt && cat SHA256SUMS.txt)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salamsink
+          path: |
+            Installer/SalamSink*.pkg
+            Installer/SalamSink-*-source.tar.gz
+            Installer/SHA256SUMS.txt
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/') && env.HAS_CERTS == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Installer/SalamSink2ch-*.pkg
+            Installer/SalamSink-*-source.tar.gz
+            Installer/SHA256SUMS.txt

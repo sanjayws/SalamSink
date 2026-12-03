@@ -4,7 +4,7 @@ target="${3:-/}"
 file="${target%/}/Library/Audio/Plug-Ins/HAL/SalamAudioRouter2ch.driver"
 
 if [ -d "$file" ]; then
-    rm -R "$file"
+    rm -R "$file" || exit $?
     # Restart Core Audio only when uninstalling from the running Mac.
     if [ "$target" = "/" ]; then
         killall coreaudiod || true
